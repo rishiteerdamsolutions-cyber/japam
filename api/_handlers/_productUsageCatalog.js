@@ -107,6 +107,6 @@ export function pathnameToUsageKey(pathname) {
   if (pathname === '/occasion/anniversary/join') return 'page_anniversary_join';
   if (pathname === '/priest') return 'page_priest';
   if (pathname === '/priest-login') return 'page_priest_login';
-  if (pathname === '/ganeshotsav' || pathname === '/ganeshotsav/') return 'page_ganeshotsav';
+  if (pathname === '/ganeshotsav' || pathname === '/ganeshotsav/') return 'page_landing';
   return null;
 }

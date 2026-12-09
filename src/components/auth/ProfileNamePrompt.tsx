@@ -5,8 +5,8 @@ import { useAuthStore } from '../../store/authStore';
 
 export function ProfileNamePrompt() {
   const { pathname } = useLocation();
-  // Festival home + /ganeshotsav collect devotee name in-flow; never block those screens.
-  const onFestivalEntry = pathname === '/' || pathname === '/ganeshotsav';
+  // Don't cover the home screen with the name prompt. Old /ganeshotsav links open this same landing.
+  const onLandingEntry = pathname === '/' || pathname === '/ganeshotsav';
 
   const user = useAuthStore((s) => s.user);
   const profileLoaded = useProfileStore((s) => s.loaded);
@@ -21,7 +21,7 @@ export function ProfileNamePrompt() {
   const [promptedUid, setPromptedUid] = useState<string | null>(null);
 
   useEffect(() => {
-    if (onFestivalEntry) {
+    if (onLandingEntry) {
       setOpen(false);
       return;
     }
@@ -43,7 +43,7 @@ export function ProfileNamePrompt() {
     setOpen(true);
     setPromptedUid(user.uid);
   }, [
-    onFestivalEntry,
+    onLandingEntry,
     user?.uid,
     user?.displayName,
     user?.email,
@@ -54,7 +54,7 @@ export function ProfileNamePrompt() {
     open,
   ]);
 
-  if (onFestivalEntry || !open || !user?.uid) return null;
+  if (onLandingEntry || !open || !user?.uid) return null;
 
   const onSave = async (e: React.FormEvent) => {
     e.preventDefault();

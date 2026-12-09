@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { NaturalBackButton } from '../components/nav/NaturalBackButton';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
-import { DEITIES, DEITY_IDS, getDeity, type DeityId } from '../data/deities';
+import { DEITIES, getDeity, resolveDeityId, type DeityId } from '../data/deities';
 import {
   SHODASHOPACHARA_LEFT,
   SHODASHOPACHARA_RIGHT,
@@ -44,9 +44,7 @@ type UpacharaModal = { step: ShodashopacharaStep; stepIndex: number };
 type ShareResult = { blob: Blob; url: string; shareText: string };
 
 function parseDeity(raw: string | null): DeityId | null {
-  if (!raw) return null;
-  const s = raw.trim().toLowerCase();
-  return (DEITY_IDS as readonly string[]).includes(s) ? (s as DeityId) : null;
+  return resolveDeityId(raw);
 }
 
 function pushpaDeityAllowedForUser(deityId: DeityId, proOrPremiumActive: boolean): boolean {

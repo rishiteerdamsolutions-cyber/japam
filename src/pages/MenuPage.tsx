@@ -7,7 +7,7 @@ import { useProgressStore } from '../store/progressStore';
 import { useAuthStore } from '../store/authStore';
 import { isFirebaseConfigured } from '../lib/firebase';
 import type { GameMode } from '../types';
-import { DEITY_IDS, type PlayableDeityId } from '../data/deities';
+import { resolveDeityId, type PlayableDeityId } from '../data/deities';
 import { applySeoSearchParams, clearSeoDeityHint, consumeSeoDeityHint } from '../lib/seoAttribution';
 import { withReturnTo } from '../lib/navigationReturn';
 import {
@@ -107,9 +107,8 @@ export function MenuPage() {
   useEffect(() => {
     applySeoSearchParams(location.search);
 
-    const deityFromUrl = new URLSearchParams(location.search).get('deity');
-    if (deityFromUrl && DEITY_IDS.includes(deityFromUrl as PlayableDeityId)) {
-      const id = deityFromUrl as PlayableDeityId;
+    const id = resolveDeityId(new URLSearchParams(location.search).get('deity'));
+    if (id) {
       storePendingInviteDeity(id);
       setPendingInviteDeity(id);
       if (location.search) navigate('/menu', { replace: true });
@@ -135,8 +134,8 @@ export function MenuPage() {
     const seoLaunch = Boolean((location.state as { seoDeityLaunch?: boolean } | null)?.seoDeityLaunch);
     if (seoLaunch) {
       const deity = consumeSeoDeityHint();
-      if (deity && DEITY_IDS.includes(deity as PlayableDeityId)) {
-        const playable = deity as PlayableDeityId;
+      if (deity) {
+        const playable = deity;
         if (!user) {
           storePendingInviteDeity(playable);
           setPendingInviteDeity(playable);

@@ -1,4 +1,4 @@
-/** Deity ids allowed for Japam Counter increment / leaderboard (includes guru-reserved for saved history). */
+/** Deity ids allowed for Japam Counter increment / leaderboard. */
 
 export const JAPAM_COUNTER_DEITY_IDS = [
   'rama',

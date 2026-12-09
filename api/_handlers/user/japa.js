@@ -36,7 +36,7 @@ export async function GET(request) {
 
 /**
  * Per-deity japa keys (must cover `JAPA_COUNT_DEITY_IDS` in frontend deities.ts).
- * `saiBaba` + `bramhamgaaru` stay listed for legacy Firestore docs even though the client hides them from play.
+ * `saiBaba` and `bramhamgaaru` are playable on their own paths; All Deity Japa omits them client-side.
  */
 const DEITY_IDS = [
   'rama', 'shiva', 'ganesh', 'surya', 'shakthi', 'krishna', 'shanmukha', 'venkateswara',

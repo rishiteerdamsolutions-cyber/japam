@@ -1,5 +1,4 @@
-import type { PlayableDeityId } from '../data/deities';
-import { DEITY_IDS } from '../data/deities';
+import { resolveDeityId, type PlayableDeityId } from '../data/deities';
 
 const PENDING_INVITE_KEY = 'japam_pending_invite_deity';
 
@@ -14,7 +13,8 @@ export function storePendingInviteDeity(deityId: PlayableDeityId): void {
 export function peekPendingInviteDeity(): PlayableDeityId | null {
   try {
     const id = sessionStorage.getItem(PENDING_INVITE_KEY);
-    if (id && DEITY_IDS.includes(id as PlayableDeityId)) return id as PlayableDeityId;
+    const resolved = id ? resolveDeityId(id) : null;
+    if (resolved) return resolved;
   } catch {
     /* ignore */
   }

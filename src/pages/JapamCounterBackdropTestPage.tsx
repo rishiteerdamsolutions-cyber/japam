@@ -52,7 +52,7 @@ export function JapamCounterBackdropTestPage() {
         </Link>
 
         <div className="flex flex-wrap gap-1.5 mb-2 max-h-[4.5rem] overflow-y-auto overscroll-contain">
-          {DEITIES.filter((d) => d.id !== 'saiBaba' && d.id !== 'bramhamgaaru').map((d) => (
+          {DEITIES.map((d) => (
             <Link
               key={d.id}
               to={`/test/japam-counter?deity=${d.id}`}

@@ -51,6 +51,8 @@ const summaries = {
   shani: 'Sesame oil lamp — dark iron/black base, flame',
   rahu: 'One coconut half, flesh up — single half for strip clarity',
   ketu: 'Turmeric root + small clay lamp (navagraha-style game read)',
+  saiBaba: 'Vibhuti / tripundra',
+  bramhamgaaru: 'Hands offering a garland',
 } satisfies Record<(typeof DEITY_IDS)[number], string>;
 
 export const OFFERING_POWERS: OfferingPowerMeta[] = DEITY_IDS.map((deityId) => ({

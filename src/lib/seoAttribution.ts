@@ -1,10 +1,10 @@
 import { LANGUAGES, setLanguage } from '../i18n';
 import type { DeityId } from '../data/deities';
-import { DEITY_IDS, HIDDEN_GURU_RESERVED_IDS } from '../data/deities';
+import { DEITY_IDS, resolveDeityId } from '../data/deities';
 
 const SEO_DEITY_KEY = 'japam_seo_deity';
 
-const ALL_DEITY_IDS = new Set<string>([...DEITY_IDS, ...HIDDEN_GURU_RESERVED_IDS]);
+const ALL_DEITY_IDS = new Set<string>(DEITY_IDS);
 
 /** Apply ?lang=, ?deity= from SEO CTAs on landing and app entry. */
 export function applySeoSearchParams(search: string): void {
@@ -13,8 +13,8 @@ export function applySeoSearchParams(search: string): void {
   if (lang && LANGUAGES.some((l) => l.code === lang)) {
     setLanguage(lang);
   }
-  const deity = params.get('deity');
-  if (deity && ALL_DEITY_IDS.has(deity)) {
+  const deity = resolveDeityId(params.get('deity'));
+  if (deity) {
     try {
       sessionStorage.setItem(SEO_DEITY_KEY, deity);
     } catch {}
@@ -22,8 +22,7 @@ export function applySeoSearchParams(search: string): void {
 }
 
 export function hasDeityInSearchParams(search: string): boolean {
-  const deity = new URLSearchParams(search).get('deity');
-  return Boolean(deity && ALL_DEITY_IDS.has(deity));
+  return resolveDeityId(new URLSearchParams(search).get('deity')) != null;
 }
 
 export function clearSeoDeityHint(): void {

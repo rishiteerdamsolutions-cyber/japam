@@ -1,7 +1,9 @@
-import { DEITIES } from '../../data/deities';
+import { DEITIES, EXCLUSIVE_ISTA_PATH_IDS } from '../../data/deities';
 import { JapamMosaicBackdrop } from './JapamMosaicBackdrop';
 
-const ALL_DEITY_IMAGES = DEITIES.map((d) => d.image);
+/** Mixed “all devatas” mosaic. Own-path deities stay off this collage (they use their own backdrop). */
+const EXCLUSIVE = new Set<string>(EXCLUSIVE_ISTA_PATH_IDS);
+const ALL_DEITY_IMAGES = DEITIES.filter((d) => !EXCLUSIVE.has(d.id)).map((d) => d.image);
 
 /** Stagger deity assignment so adjacent tiles rarely repeat the same image. */
 function imageForTile(tileIndex: number): string {
@@ -13,8 +15,8 @@ function imageForTile(tileIndex: number): string {
 }
 
 /**
- * All-playable-deities mosaic — manual/auto japam counter, general (all-devata) game, etc.
- * Guru-reserved deities are excluded (`DEITIES` only).
+ * All-deity mosaic for All Deity Japa and shared chrome.
+ * Sai Baba and Bramhamgaaru are omitted here; their own japa uses their portrait.
  */
 export function JapamAllDeitiesBackdrop() {
   return (

@@ -27,15 +27,14 @@ export type DeityId =
   | 'bramhamgaaru';
 
 /**
- * Guru-reserved deities: **not in active play** (menu, boards, powers, world map). Full records live in
- * `HIDDEN_GURU_DEITIES` for a future “Gurus” path or Pro-only unlock. Kept on `DeityId` and in
- * `JAPA_COUNT_DEITY_IDS` so saved japa / API history still round-trips.
+ * Own-path only. They are in menus, their own japa, specials, and the level map —
+ * and they never mix into All Deity Japa or onto another deity’s board.
  */
-export const HIDDEN_GURU_RESERVED_IDS = ['saiBaba', 'bramhamgaaru'] as const;
-export type HiddenGuruReservedId = (typeof HIDDEN_GURU_RESERVED_IDS)[number];
+export const EXCLUSIVE_ISTA_PATH_IDS = ['saiBaba', 'bramhamgaaru'] as const;
+export type ExclusiveIstaPathId = (typeof EXCLUSIVE_ISTA_PATH_IDS)[number];
 
-/** Deities that appear in menus, boards, and the power strip (`DEITY_IDS`). */
-export type PlayableDeityId = Exclude<DeityId, HiddenGuruReservedId>;
+/** Every catalog deity can be played on its own path (`DEITY_IDS`). */
+export type PlayableDeityId = DeityId;
 
 export interface Deity {
   id: DeityId;
@@ -262,10 +261,6 @@ export const DEITIES: Deity[] = [
     image: '/images/deities/ketu.png',
     imageGame: '/images/deities/game/ketu-face.png',
   },
-];
-
-/** Not merged into `DEITIES` / `DEITY_IDS`; see `HIDDEN_GURU_RESERVED_IDS`. */
-export const HIDDEN_GURU_DEITIES: Deity[] = [
   {
     id: 'saiBaba',
     name: 'Sai Baba',
@@ -286,17 +281,24 @@ export const HIDDEN_GURU_DEITIES: Deity[] = [
   },
 ];
 
-export const DEITY_IDS: PlayableDeityId[] = DEITIES.map((d) => d.id as PlayableDeityId);
+export const DEITY_IDS: PlayableDeityId[] = DEITIES.map((d) => d.id);
 
-/** Per-deity japa buckets in Firestore may still include guru-reserved ids — merge/save with this list. */
-export const JAPA_COUNT_DEITY_IDS: DeityId[] = [...DEITY_IDS, ...HIDDEN_GURU_RESERVED_IDS];
+/** Per-deity japa buckets in Firestore. Same ids as `DEITY_IDS`. */
+export const JAPA_COUNT_DEITY_IDS: DeityId[] = [...DEITY_IDS];
 
 export function getDeity(id: DeityId): Deity {
   const d = DEITIES.find((x) => x.id === id);
   if (d) return d;
-  const h = HIDDEN_GURU_DEITIES.find((x) => x.id === id);
-  if (h) return h;
   throw new Error(`Unknown deity: ${id}`);
+}
+
+/** URL / query deity ids. Accepts `saiBaba` and `saibaba` (the only camelCase id). */
+export function resolveDeityId(raw: string | null | undefined): DeityId | null {
+  if (!raw) return null;
+  const normalized = raw.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!normalized || normalized === 'general') return null;
+  if (normalized === 'iskon') return 'iskcon';
+  return DEITY_IDS.find((id) => id.toLowerCase() === normalized) ?? null;
 }
 
 export function mantraForMatchTier(d: Deity, tier: 3 | 4 | 5): string {

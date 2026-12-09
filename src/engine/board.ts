@@ -1,7 +1,7 @@
 import type { Board, GemType } from './types';
 import { DEITY_IDS } from '../data/deities';
 import type { DeityId } from '../data/deities';
-import { deityGemAllowedOnIstaPath } from '../lib/generalBoardDeities';
+import { deityGemAllowedOnIstaPath, generalBoardEligibleDeities } from '../lib/generalBoardDeities';
 import { displayDeityId, isBlessing, isStriped, isWrapped, sameLineGroup } from './gemKinds';
 import { countValidSwapOpportunities } from './matcher';
 
@@ -80,7 +80,8 @@ export function buildGemTypesPool(
     fill = fill.filter((id) => deityGemAllowedOnIstaPath(deityMode, id));
   }
   if (must.length === 0) {
-    return DEITY_IDS.slice(0, Math.min(maxGemTypes, DEITY_IDS.length)) as GemType[];
+    const pool = generalBoardEligibleDeities();
+    return pool.slice(0, Math.min(maxGemTypes, pool.length)) as GemType[];
   }
   const cap = Math.min(DEITY_IDS.length, Math.max(maxGemTypes, must.length));
   return [...must, ...fill].slice(0, cap) as GemType[];

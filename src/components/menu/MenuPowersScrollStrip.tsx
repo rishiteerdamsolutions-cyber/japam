@@ -13,7 +13,7 @@ import {
   stripIconSrc,
   type InventoryPowerId,
 } from '../../data/gamePowers';
-import { DEITY_IDS } from '../../data/deities';
+import { DEITY_IDS, EXCLUSIVE_ISTA_PATH_IDS } from '../../data/deities';
 import { usePowersInventoryStore } from '../../store/powersInventoryStore';
 
 const TILE_OUTER_W = 52;
@@ -23,7 +23,10 @@ type MenuPowerSlot = { id: InventoryPowerId; count: number };
 
 function buildMenuPowerSlots(entries: { id: InventoryPowerId; count: number }[]): MenuPowerSlot[] {
   const byId = new Map(entries.map((e) => [e.id, e.count]));
-  const deitySlots: MenuPowerSlot[] = DEITY_IDS.map((id) => ({
+  const menuDeityIds = DEITY_IDS.filter(
+    (id) => !(EXCLUSIVE_ISTA_PATH_IDS as readonly string[]).includes(id),
+  );
+  const deitySlots: MenuPowerSlot[] = menuDeityIds.map((id) => ({
     id,
     count: byId.get(id) ?? 0,
   }));

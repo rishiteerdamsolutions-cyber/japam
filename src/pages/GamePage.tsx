@@ -19,7 +19,7 @@ import {
   isLevelIndexCompleted,
 } from '../lib/levelGates';
 import { LEVELS, ANNIVERSARY_COUPLE_LAST_LEVEL_INDEX } from '../data/levels';
-import { DEITY_IDS } from '../data/deities';
+import { resolveDeityId } from '../data/deities';
 import type { GameMode } from '../types';
 import { getOccasionEntryGate } from '../lib/occasionEntryGate';
 import { LAUNCH_FEATURE_OCCASION_GAMES } from '../config/launchFeatures';
@@ -37,17 +37,8 @@ import { withReturnTo } from '../lib/navigationReturn';
 function parseGameMode(rawMode: string | null): GameMode {
   if (!rawMode) return 'general';
   const trimmed = rawMode.trim();
-  if (!trimmed) return 'general';
-  if (trimmed.toLowerCase() === 'general') return 'general';
-
-  // Accept common URL spellings/casing (e.g. Rama, NARAYANA, iskcon).
-  const normalized = trimmed.toLowerCase().replace(/[^a-z0-9]/g, '');
-  const canonical =
-    normalized === 'iskon'
-      ? 'iskcon'
-      : normalized;
-
-  return (DEITY_IDS as readonly string[]).includes(canonical) ? (canonical as GameMode) : 'general';
+  if (!trimmed || trimmed.toLowerCase() === 'general') return 'general';
+  return resolveDeityId(trimmed) ?? 'general';
 }
 
 export function GamePage() {

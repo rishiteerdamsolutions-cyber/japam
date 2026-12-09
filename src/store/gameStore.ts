@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { Board, GemType, Match, Position } from '../engine/types';
 import { displayDeityId } from '../engine/gemKinds';
-import { DEITY_IDS, type DeityId } from '../data/deities';
+import { DEITY_IDS, resolveDeityId, type DeityId } from '../data/deities';
 import type { GameMode } from '../types';
 import {
   createBoard,
@@ -63,11 +63,8 @@ const PAUSED_KEY_PREFIX = 'japam-paused-';
 
 function normalizeGameMode(mode: string): GameMode {
   const raw = (mode || '').trim();
-  if (!raw) return 'general';
-  if (raw.toLowerCase() === 'general') return 'general';
-  const normalized = raw.toLowerCase().replace(/[^a-z0-9]/g, '');
-  const canonical = normalized === 'iskon' ? 'iskcon' : normalized;
-  return (DEITY_IDS as readonly string[]).includes(canonical) ? (canonical as GameMode) : 'general';
+  if (!raw || raw.toLowerCase() === 'general') return 'general';
+  return resolveDeityId(raw) ?? 'general';
 }
 
 /** Wedding-anniversary occasion path vs daily couple game (same sync + levels; different japa bucket). */

@@ -25,6 +25,8 @@ const NAMA_JAPA_LABEL: Partial<Record<PlayableDeityId, string>> = {
   shani: 'Shani nama',
   rahu: 'Rahu nama',
   ketu: 'Ketu nama',
+  saiBaba: 'Sai nama',
+  bramhamgaaru: 'Bramhamgaaru nama',
 };
 
 function appOrigin(): string {

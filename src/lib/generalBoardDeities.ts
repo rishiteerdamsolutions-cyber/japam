@@ -1,10 +1,10 @@
-import { DEITY_IDS, type DeityId } from '../data/deities';
+import { DEITY_IDS, EXCLUSIVE_ISTA_PATH_IDS, type DeityId } from '../data/deities';
 
 /**
- * Īṣṭa-only paths that must not appear as filler on another deity’s board. (Previously listed
- * guru-reserved ids; those are now fully hidden from play — see `HIDDEN_GURU_RESERVED_IDS`.)
+ * Own-path only (`saiBaba`, `bramhamgaaru`): selectable for their japa and specials,
+ * never used as filler on another deity’s board, and never on All Deity Japa.
  */
-export const EXCLUSIVE_ISTA_PATH_DEITIES: DeityId[] = [];
+export const EXCLUSIVE_ISTA_PATH_DEITIES: DeityId[] = [...EXCLUSIVE_ISTA_PATH_IDS];
 
 /** Not used on the general map board or general-mode power strip. */
 export const GENERAL_BOARD_EXCLUDED_DEITIES: DeityId[] = [...EXCLUSIVE_ISTA_PATH_DEITIES];
@@ -92,7 +92,16 @@ export function normalizeGeneralBoardDeities(
   levelIndex = 0,
   replacementCandidates?: DeityId[],
 ): DeityId[] {
-  let out = uniquePreserveOrder(deities);
+  const excluded = new Set<DeityId>(GENERAL_BOARD_EXCLUDED_DEITIES);
+  const incoming = uniquePreserveOrder(deities);
+  let out = incoming.filter((id) => !excluded.has(id));
+  let missing = incoming.length - out.length;
+  while (missing > 0) {
+    const add = pickFirstValidAddition(out, replacementCandidates);
+    if (!add) break;
+    out.push(add);
+    missing--;
+  }
 
   const fixShakthiDurga = (): void => {
     if (!out.includes('shakthi') || !out.includes('durga')) return;

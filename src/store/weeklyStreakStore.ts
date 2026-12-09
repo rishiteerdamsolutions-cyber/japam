@@ -20,6 +20,8 @@ interface PersistedShape {
   proPlanByWeekday: WeeklyStreakProPlan | null;
   proNextWeekPlan: WeeklyStreakProPlan | null;
   lastCompletedWeekMondayIst: string | null;
+  /** Free Surya 108 has been completed. Stays set when the week rolls. */
+  freeLifetime108Used: boolean;
 }
 
 function emptyPersist(monday: string): PersistedShape {
@@ -30,7 +32,15 @@ function emptyPersist(monday: string): PersistedShape {
     proPlanByWeekday: null,
     proNextWeekPlan: null,
     lastCompletedWeekMondayIst: null,
+    freeLifetime108Used: false,
   };
+}
+
+function lifetimeAlreadyUsed(p: Partial<PersistedShape>): boolean {
+  if (p.freeLifetime108Used === true) return true;
+  if (p.lastCompletedWeekMondayIst) return true;
+  const days = p.dayDone;
+  return !!days && Object.values(days).some(Boolean);
 }
 
 function readStorage(): PersistedShape {
@@ -46,6 +56,7 @@ function readStorage(): PersistedShape {
           proPlanByWeekday: p.proPlanByWeekday ?? null,
           proNextWeekPlan: p.proNextWeekPlan ?? null,
           lastCompletedWeekMondayIst: p.lastCompletedWeekMondayIst ?? null,
+          freeLifetime108Used: lifetimeAlreadyUsed(p),
         };
       }
     }
@@ -91,6 +102,7 @@ export const useWeeklyStreakStore = create<WeeklyStreakStore>((set, get) => ({
     let proPlan = disk.proPlanByWeekday;
     let proNext = disk.proNextWeekPlan;
     let lastCompleted = disk.lastCompletedWeekMondayIst;
+    const freeLifetime108Used = disk.freeLifetime108Used;
 
     if (tracked !== nowMon) {
       if (isFullWeekDone(tracked, dayDone)) {
@@ -111,6 +123,7 @@ export const useWeeklyStreakStore = create<WeeklyStreakStore>((set, get) => ({
       proPlanByWeekday: proPlan,
       proNextWeekPlan: proNext,
       lastCompletedWeekMondayIst: lastCompleted,
+      freeLifetime108Used,
     };
     writeStorage(next);
     set({ ...next, loaded: true });
@@ -125,6 +138,7 @@ export const useWeeklyStreakStore = create<WeeklyStreakStore>((set, get) => ({
       proPlanByWeekday: plan,
       proNextWeekPlan: cur.proNextWeekPlan,
       lastCompletedWeekMondayIst: cur.lastCompletedWeekMondayIst,
+      freeLifetime108Used: cur.freeLifetime108Used,
     };
     writeStorage(next);
     set({ ...next, loaded: true });
@@ -139,6 +153,7 @@ export const useWeeklyStreakStore = create<WeeklyStreakStore>((set, get) => ({
       proPlanByWeekday: cur.proPlanByWeekday,
       proNextWeekPlan: plan,
       lastCompletedWeekMondayIst: cur.lastCompletedWeekMondayIst,
+      freeLifetime108Used: cur.freeLifetime108Used,
     };
     writeStorage(next);
     set({ ...next, loaded: true });
@@ -175,6 +190,7 @@ export const useWeeklyStreakStore = create<WeeklyStreakStore>((set, get) => ({
       proPlanByWeekday: s.proPlanByWeekday,
       proNextWeekPlan: s.proNextWeekPlan,
       lastCompletedWeekMondayIst: lastCompleted,
+      freeLifetime108Used: s.freeLifetime108Used || !isPro,
     };
     writeStorage(next);
     set({ ...next, loaded: true });

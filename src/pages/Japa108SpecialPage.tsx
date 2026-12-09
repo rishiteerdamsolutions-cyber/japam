@@ -10,16 +10,13 @@ import { useAuthStore } from '../store/authStore';
 import { useUnlockStore } from '../store/unlockStore';
 import { hasActivePaidAccess } from '../lib/membershipDisplay';
 import { AccessBadge } from '../components/ui/AccessBadge';
+import { FreeDeityLeadCard } from '../components/ui/FreeDeityLeadCard';
 import { BottomNav } from '../components/nav/BottomNav';
 import { MenuMatchChantHeader } from '../components/layout/MenuMatchChantHeader';
 import { PushableButton } from '../components/ui/PushableButton';
 import { pushableFullWidthFrontClass } from '../lib/landingCtaStyles';
 import { CTA } from '../lib/ctaCopy';
-import {
-  FREE_JAPA_108_DEITY,
-  japa108DeityAllowed,
-  parseJapa108Deity,
-} from '../lib/japa108Special';
+import { FREE_JAPA_108_DEITY, japa108DeityAllowed, parseJapa108Deity } from '../lib/japa108Special';
 
 export function Japa108SpecialPage() {
   const { t } = useTranslation();
@@ -36,10 +33,11 @@ export function Japa108SpecialPage() {
     hasActivePaidAccess(levelsUnlocked === true, unlockExpiresAt);
   const unlockPending = Boolean(user?.uid && levelsUnlocked === null);
 
-  const special108Total = useJapaStore((s) => s.counts.special108JapaTotal ?? 0);
-  const special108ForDeity = useJapaStore((s) =>
-    deityId ? (s.counts.special108JapaByDeity?.[deityId] ?? 0) : 0,
-  );
+  const special108ByDeity = useJapaStore((s) => s.counts.special108JapaByDeity);
+  const special108ForDeity = deityId ? (special108ByDeity?.[deityId] ?? 0) : 0;
+  const free108Sessions = special108ByDeity?.[FREE_JAPA_108_DEITY] ?? 0;
+  const freeDeity = DEITIES.find((d) => d.id === FREE_JAPA_108_DEITY)!;
+  const otherDeities = DEITIES.filter((d) => d.id !== FREE_JAPA_108_DEITY);
 
   useEffect(() => {
     const uid = user?.uid;
@@ -102,16 +100,25 @@ export function Japa108SpecialPage() {
           <p className="text-amber-200/70 text-[10px] text-center mb-2 max-w-sm">
             {t('specials.japa108ProGate', { deity: t(`deities.${FREE_JAPA_108_DEITY}`) })}
           </p>
+          <FreeDeityLeadCard
+            deity={freeDeity}
+            name={t(`deities.${freeDeity.id}`)}
+            badge={t('common.free')}
+            onClick={() => handleDeityCardClick(freeDeity.id)}
+          />
           {user ? (
             <p className="text-amber-200/80 text-[11px] text-center mb-3 tabular-nums">
-              {t('specials.japa108TotalSessions', { n: special108Total })}
+              {t('specials.japa108Times', {
+                deity: t(`deities.${FREE_JAPA_108_DEITY}`),
+                n: free108Sessions,
+              })}
             </p>
           ) : null}
           {user && unlockPending ? (
             <p className="text-amber-200/75 text-[11px] text-center py-10 w-full">{t('common.loading')}</p>
           ) : (
             <div className="grid grid-cols-2 min-[400px]:grid-cols-3 gap-2 sm:gap-3 w-full">
-              {DEITIES.map((d, i) => {
+              {otherDeities.map((d, i) => {
                 const locked = !japa108DeityAllowed(d.id, proOrPremiumActive);
                 return (
                   <motion.button
@@ -129,12 +136,6 @@ export function Japa108SpecialPage() {
                       <AccessBadge
                         variant="pro"
                         label={t('pushpa.proGateCard')}
-                        className="absolute top-2 right-2 z-[2]"
-                      />
-                    ) : d.id === FREE_JAPA_108_DEITY && !proOrPremiumActive ? (
-                      <AccessBadge
-                        variant="free"
-                        label={t('common.free')}
                         className="absolute top-2 right-2 z-[2]"
                       />
                     ) : null}

@@ -24,12 +24,13 @@ import {
 import { rankCardAsOfIstLine } from '../lib/japamCounterIst';
 import { normalizeLeaderboardForRankCard, renderRankCardBlob } from '../lib/rankCard';
 import { AccessBadge } from '../components/ui/AccessBadge';
-import { FREE_STARTER_DEITY } from '../lib/freeStarterDeity';
+import { FreeDeityLeadCard } from '../components/ui/FreeDeityLeadCard';
+import { FREE_PUSHPA_DEITY } from '../lib/freePaths';
 
 const PUSHPA_CUSTOM_DEITY_PHOTO_ENABLED = false;
 
 const FLYING_SIZE = 44;
-const STARTER_PUSHPA_DEITY: DeityId = FREE_STARTER_DEITY;
+const STARTER_PUSHPA_DEITY: DeityId = FREE_PUSHPA_DEITY;
 
 type Flight = {
   key: number;
@@ -415,7 +416,9 @@ export function PushpaAradhanaPage() {
           {proRedirectNotice ? (
             <p className="text-amber-400/95 text-[11px] text-center mb-2 max-w-sm">{t('pushpa.proRedirectOnly')}</p>
           ) : (
-            <p className="text-amber-200/70 text-[10px] text-center mb-2 max-w-sm">{t('pushpa.proGateNotice')}</p>
+            <p className="text-amber-200/70 text-[10px] text-center mb-2 max-w-sm">
+              {t('pushpa.proGateNotice', { deity: t(`deities.${STARTER_PUSHPA_DEITY}`) })}
+            </p>
           )}
           {authLoading ? (
             <p className="text-amber-200/50 text-[10px] text-center mb-3 max-w-sm">…</p>
@@ -431,8 +434,15 @@ export function PushpaAradhanaPage() {
           {user && unlockPending ? (
             <p className="text-amber-200/75 text-[11px] text-center py-10 w-full">{t('common.loading')}</p>
           ) : (
+            <>
+            <FreeDeityLeadCard
+              deity={DEITIES.find((d) => d.id === STARTER_PUSHPA_DEITY)!}
+              name={t(`deities.${STARTER_PUSHPA_DEITY}`)}
+              badge={t('common.free')}
+              onClick={() => handleDeityCardClick(STARTER_PUSHPA_DEITY)}
+            />
             <div className="grid grid-cols-2 min-[400px]:grid-cols-3 gap-2 sm:gap-3 w-full">
-              {DEITIES.map((d, i) => {
+              {DEITIES.filter((d) => d.id !== STARTER_PUSHPA_DEITY).map((d, i) => {
                 const locked = !pushpaDeityAllowedForUser(d.id, proOrPremiumActive);
                 return (
                   <motion.button
@@ -452,12 +462,6 @@ export function PushpaAradhanaPage() {
                         label={t('pushpa.proGateCard')}
                         className="absolute top-2 right-2 z-[2]"
                       />
-                    ) : d.id === STARTER_PUSHPA_DEITY && !proOrPremiumActive ? (
-                      <AccessBadge
-                        variant="free"
-                        label={t('common.free', { defaultValue: 'Free' })}
-                        className="absolute top-2 right-2 z-[2]"
-                      />
                     ) : null}
                     <div className="w-full aspect-square relative bg-black/30">
                       <img src={d.image} alt="" className={`w-full h-full object-cover ${locked ? 'opacity-55' : ''}`} />
@@ -469,6 +473,7 @@ export function PushpaAradhanaPage() {
                 );
               })}
             </div>
+            </>
           )}
           {leaderboardBlock}
         </div>

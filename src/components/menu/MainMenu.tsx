@@ -15,10 +15,7 @@ import type { GameMode } from '../../store/gameStore';
 import { useProfileStore } from '../../store/profileStore';
 import { getProfileRingFlags, hasActivePaidAccess } from '../../lib/membershipDisplay';
 import { AccessBadge } from '../ui/AccessBadge';
-import {
-  FREE_ISTA_DEVATA_DEITY,
-  istaDevataDeityAllowed,
-} from '../../lib/istaDevataAccess';
+import { istaDevataDeityAllowed } from '../../lib/istaDevataAccess';
 import {
   menuGridPushableClass,
   menuGridPushableFrontClass,
@@ -338,14 +335,13 @@ export function MainMenu({ onSelect, onOpenSettings, introHeroSlot, demoNotice, 
               {t('menu.shareDeityHint')}
             </p>
             <p className="text-center text-amber-200/70 text-[10px] sm:text-xs mb-2 px-2 leading-snug">
-              {t('menu.istaDevataProGate', { deity: t(`deities.${FREE_ISTA_DEVATA_DEITY}`) })}
+              {t('menu.istaDevataProGate')}
             </p>
             {user && unlockPending ? (
               <p className="text-amber-200/75 text-[11px] text-center py-10 w-full">{t('common.loading')}</p>
             ) : (
             <div id="ista-devata-grid" className="grid grid-cols-2 gap-3 w-full">
               {DEITIES.map((deity, i) => {
-                const locked = !istaDevataDeityAllowed(deity.id, proOrPremiumActive);
                 return (
                 <motion.div
                   key={deity.id}
@@ -362,23 +358,16 @@ export function MainMenu({ onSelect, onOpenSettings, introHeroSlot, demoNotice, 
                     frontClassName={pushableDeityTileFrontClass}
                   >
                     <div className="w-full aspect-square relative bg-black/30">
-                      {locked ? (
-                        <AccessBadge
-                          variant="pro"
-                          label={t('pushpa.proGateCard')}
-                          className="absolute top-2 right-2 z-[2]"
-                        />
-                      ) : deity.id === FREE_ISTA_DEVATA_DEITY && !proOrPremiumActive ? (
-                        <AccessBadge
-                          variant="free"
-                          label={t('common.free')}
-                          className="absolute top-2 right-2 z-[2]"
-                        />
+                      {!proOrPremiumActive ? (
+                        <div className="absolute top-1.5 right-1.5 z-[2] flex max-w-[calc(100%-0.75rem)] flex-wrap justify-end gap-1">
+                          <AccessBadge variant="pro" label={t('pushpa.proGateCard')} />
+                          <AccessBadge variant="free" label={t('menu.fiveLevelsFree')} />
+                        </div>
                       ) : null}
                       <img
                         src={deity.image}
                         alt={deity.name}
-                        className={`w-full h-full object-cover ${locked ? 'opacity-55' : ''}`}
+                        className="w-full h-full object-cover"
                       />
                     </div>
                     <span className="py-2 px-1.5 sm:px-2 text-xs sm:text-sm w-full text-center truncate min-w-0" title={t(`deities.${deity.id}`)}>

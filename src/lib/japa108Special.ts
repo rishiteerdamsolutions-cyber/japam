@@ -1,12 +1,12 @@
 import { resolveDeityId, type DeityId } from '../data/deities';
-import { FREE_STARTER_DEITY } from './freeStarterDeity';
+import { FREE_JAPA_108_DEITY } from './freePaths';
 
-/** Free path for 108 Japa special (Pro unlocks all deities). Surya is Pro-gated here. */
-export const FREE_JAPA_108_DEITY: DeityId = FREE_STARTER_DEITY;
+export { FREE_JAPA_108_DEITY };
 
+/** Ganesha can play 108 again and again. Other Devatās need Pro. */
 export function japa108DeityAllowed(deityId: DeityId, proOrPremiumActive: boolean): boolean {
-  if (deityId === FREE_JAPA_108_DEITY) return true;
-  return proOrPremiumActive;
+  if (proOrPremiumActive) return true;
+  return deityId === FREE_JAPA_108_DEITY;
 }
 
 export function parseJapa108Deity(raw: string | null): DeityId | null {

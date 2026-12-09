@@ -18,6 +18,7 @@ import {
   type JapamCounterMode,
 } from '../lib/japamCounterSpecial';
 import { AccessBadge } from '../components/ui/AccessBadge';
+import { FreeDeityLeadCard } from '../components/ui/FreeDeityLeadCard';
 import { MenuMatchChantHeader } from '../components/layout/MenuMatchChantHeader';
 import { JapamCounterLeaderboardPanel } from '../components/japamCounter/JapamCounterLeaderboardPanel';
 import { incrementJapamCounter } from '../lib/japamCounterApi';
@@ -66,6 +67,7 @@ function JapamCounterSession({ mode }: { mode: JapamCounterMode }) {
   const prevManualSyncCountRef = useRef(MANUAL_JAPAM_COUNTER_INITIAL_COUNT);
 
   const isAuto = mode === 'auto';
+  const freeDeityId = freeJapamCounterDeity(mode);
   const titleKey = isAuto ? 'specials.autoJapamCounterTitle' : 'specials.japamCounterTitle';
   const blurbKey = isAuto ? 'specials.autoJapamCounterBlurb' : 'specials.japamCounterBlurb';
 
@@ -287,14 +289,20 @@ function JapamCounterSession({ mode }: { mode: JapamCounterMode }) {
           </p>
           <p className="text-amber-200/70 text-[10px] text-center mb-2 max-w-sm">
             {t(isAuto ? 'specials.autoJapamCounterProGate' : 'specials.japamCounterProGate', {
-              deity: t(`deities.${freeJapamCounterDeity(mode)}`),
+              deity: t(`deities.${freeDeityId}`),
             })}
           </p>
+          <FreeDeityLeadCard
+            deity={DEITIES.find((d) => d.id === freeDeityId)!}
+            name={t(`deities.${freeDeityId}`)}
+            badge={t('common.free')}
+            onClick={() => handleDeityCardClick(freeDeityId)}
+          />
           {user && unlockPending ? (
             <p className="text-amber-200/75 text-[11px] text-center py-10 w-full">{t('common.loading')}</p>
           ) : (
             <div className="grid grid-cols-2 min-[400px]:grid-cols-3 gap-2 sm:gap-3 w-full">
-              {DEITIES.map((d, i) => {
+              {DEITIES.filter((d) => d.id !== freeDeityId).map((d, i) => {
                 const locked = !japamCounterDeityAllowed(d.id, proOrPremiumActive, mode);
                 return (
                   <motion.button
@@ -312,12 +320,6 @@ function JapamCounterSession({ mode }: { mode: JapamCounterMode }) {
                       <AccessBadge
                         variant="pro"
                         label={t('pushpa.proGateCard')}
-                        className="absolute top-2 right-2 z-[2]"
-                      />
-                    ) : d.id === freeJapamCounterDeity(mode) && !proOrPremiumActive ? (
-                      <AccessBadge
-                        variant="free"
-                        label={t('common.free')}
                         className="absolute top-2 right-2 z-[2]"
                       />
                     ) : null}
@@ -383,14 +385,13 @@ function JapamCounterSession({ mode }: { mode: JapamCounterMode }) {
             </p>
             <div className="relative shrink-0 min-h-[1.35rem] w-full max-w-[18rem] px-2 flex items-center justify-center">
               {count >= AUTO_JAPAM_SESSION_TARGET ? (
-                <p
-                  className="text-emerald-200/90 text-xs font-semibold text-center leading-snug"
-                  role="status"
+                <button
+                  type="button"
+                  className="text-emerald-200/90 text-xs font-semibold text-center leading-snug underline"
+                  onClick={onResetCount}
                 >
-                  {t('specials.japamCounterSessionComplete', {
-                    defaultValue: 'Session complete.',
-                  })}
-                </p>
+                  {t('specials.japamCounterCountAgain')}
+                </button>
               ) : (
                 <p className="text-amber-200/55 text-[10px] text-center leading-snug max-w-[16rem]">
                   {t('specials.japamCounterMalaHint', {

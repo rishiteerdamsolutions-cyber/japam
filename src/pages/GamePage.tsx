@@ -16,14 +16,13 @@ import { useProgressStore } from '../store/progressStore';
 import {
   getFirstLockedLevelIndex,
   FIRST_LOCKED_LEVEL_INDEX_GENERAL,
-  isLevelIndexCompleted,
 } from '../lib/levelGates';
 import { LEVELS, ANNIVERSARY_COUPLE_LAST_LEVEL_INDEX } from '../data/levels';
 import { resolveDeityId } from '../data/deities';
 import type { GameMode } from '../types';
 import { getOccasionEntryGate } from '../lib/occasionEntryGate';
 import { LAUNCH_FEATURE_OCCASION_GAMES } from '../config/launchFeatures';
-import { LevelAlreadyCompleteModal, GeneralMalaCompleteModal } from '../components/game/LevelGateModals';
+import { GeneralMalaCompleteModal } from '../components/game/LevelGateModals';
 import { PushableButton } from '../components/ui/PushableButton';
 import { pushableFullWidthFrontClass } from '../lib/landingCtaStyles';
 import { CTA } from '../lib/ctaCopy';
@@ -32,6 +31,7 @@ import { hasActivePaidAccess } from '../lib/membershipDisplay';
 import { japa108DeityAllowed } from '../lib/japa108Special';
 import { istaDevataDeityAllowed, isPlayableDeityMode } from '../lib/istaDevataAccess';
 import { weeklyStreakDeityAllowed } from '../lib/weeklyStreakPlan';
+import { useWeeklyStreakStore } from '../store/weeklyStreakStore';
 import { withReturnTo } from '../lib/navigationReturn';
 
 function parseGameMode(rawMode: string | null): GameMode {
@@ -164,7 +164,6 @@ export function GamePage() {
   const [pauseCheckDone, setPauseCheckDone] = useState(false);
   const [startFreshConfirmOpen, setStartFreshConfirmOpen] = useState(false);
   const [malaCompleteModal, setMalaCompleteModal] = useState(false);
-  const [levelCompleteBlock, setLevelCompleteBlock] = useState<GameMode | null>(null);
   /** Prevent re-showing the same resume modal if Start Fresh was just confirmed. */
   const dismissedResumeKeyRef = useRef<string | null>(null);
 
@@ -187,13 +186,26 @@ export function GamePage() {
     !isSpecial108 &&
     !isWeeklyStreak &&
     !isInviteIntro;
+  const streakLoaded = useWeeklyStreakStore((s) => s.loaded);
+  const freeLifetime108Used = useWeeklyStreakStore((s) => s.freeLifetime108Used);
+  const hydrateStreak = useWeeklyStreakStore((s) => s.hydrate);
   const deityProBlocked =
     isIstaDevataPlay && !istaDevataDeityAllowed(mode, proOrPremiumActive);
   const japa108ProBlocked =
     isSpecial108 && isPlayableDeityMode(mode) && !japa108DeityAllowed(mode, proOrPremiumActive);
   const weeklyStreakProBlocked =
-    isWeeklyStreak && isPlayableDeityMode(mode) && !weeklyStreakDeityAllowed(mode, proOrPremiumActive);
+    isWeeklyStreak &&
+    isPlayableDeityMode(mode) &&
+    streakLoaded &&
+    !weeklyStreakDeityAllowed(mode, proOrPremiumActive, freeLifetime108Used);
   const specialDeityProBlocked = deityProBlocked || japa108ProBlocked || weeklyStreakProBlocked;
+  const waitingStreakLifetime =
+    isWeeklyStreak && isPlayableDeityMode(mode) && !proOrPremiumActive && !streakLoaded;
+
+  useEffect(() => {
+    if (!isWeeklyStreak) return;
+    hydrateStreak(proOrPremiumActive);
+  }, [isWeeklyStreak, hydrateStreak, proOrPremiumActive]);
 
   /** Per-special free deity gates (blocks direct `/game?mode=…` URLs). */
   useEffect(() => {
@@ -307,7 +319,6 @@ export function GamePage() {
       setResumePending(null);
       setResumeKey(null);
       setPauseCheckDone(true);
-      setLevelCompleteBlock(null);
       if (isLocked) setPaywallPending({ mode, levelIndex });
       return;
     }
@@ -315,28 +326,11 @@ export function GamePage() {
       setResumePending(null);
       setResumeKey(null);
       setPauseCheckDone(true);
-      setLevelCompleteBlock(null);
       if (isLocked) setPaywallPending({ mode, levelIndex });
       return;
     }
     // Wait for Firebase auth to settle so we can fetch ID token.
     if (user?.uid && authLoading) return;
-
-    setLevelCompleteBlock(null);
-    if (user?.uid && !isMarathon && !occasionKind && !isSpecial108 && !isWeeklyStreak && !inviteFresh) {
-      if (!progressLoaded) return;
-      // Read progress here; do NOT list `levelProgress` in effect deps — on win, saveLevel updates
-      // progress in the same beat as the victory UI; re-running the effect would mistake "just won"
-      // for "replaying a done level" and replace the next-level flow with the replay block.
-      const lp = useProgressStore.getState().levelProgress;
-      if (isLevelIndexCompleted(mode, levelIndex, lp)) {
-        setLevelCompleteBlock(mode);
-        setResumePending(null);
-        setResumeKey(null);
-        setPauseCheckDone(true);
-        return;
-      }
-    }
 
     let cancelled = false;
     const load = async () => {
@@ -544,6 +538,7 @@ export function GamePage() {
     !!user?.uid &&
     (isIstaDevataPlay || (isSpecial108 && isPlayableDeityMode(mode)) || (isWeeklyStreak && isPlayableDeityMode(mode))) &&
     levelsUnlocked === null;
+  const waitingLifetimeGate = waitingStreakLifetime;
 
   // Do not flash signed-out or guest UI while Firebase restores the persisted session.
   if (!isGuest && authLoading) {
@@ -560,6 +555,7 @@ export function GamePage() {
     (waitingProfile ||
       waitingUnlock ||
       waitingDeityUnlock ||
+      waitingLifetimeGate ||
       !pauseCheckDone ||
       (!!user?.uid &&
         !isMarathon &&
@@ -573,18 +569,6 @@ export function GamePage() {
       <div className="relative min-h-screen flex items-center justify-center overflow-hidden">
         <div className="relative z-10 text-amber-400 text-sm">{t('common.loading')}</div>
       </div>
-    );
-  }
-
-  if (levelCompleteBlock != null) {
-    return (
-      <LevelAlreadyCompleteModal
-        mode={levelCompleteBlock}
-        onClose={() => {
-          setLevelCompleteBlock(null);
-          navigate('/levels');
-        }}
-      />
     );
   }
 

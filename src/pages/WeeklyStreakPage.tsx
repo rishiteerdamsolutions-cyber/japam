@@ -3,16 +3,17 @@ import { useNavigate } from 'react-router-dom';
 import { NaturalBackButton } from '../components/nav/NaturalBackButton';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { DEITY_IDS, type DeityId } from '../data/deities';
+import { DEITIES, DEITY_IDS, type DeityId } from '../data/deities';
 import { istWeekYmdsFromMonday, istYmdFromDate, istWeekdayShortFromYmd, istIsoWeekdayMon1Sun7FromYmd } from '../lib/weeklyStreakIst';
 import type { StreakIsoWeekday } from '../lib/weeklyStreakPlan';
-import { FREE_WEEKLY_STREAK_DEITY, FREE_WEEKLY_STREAK_DEITY_ID } from '../lib/weeklyStreakPlan';
+import { FREE_WEEKLY_STREAK_DEITY_ID, weeklyStreakDeityAllowed } from '../lib/weeklyStreakPlan';
 import { hasActivePaidAccess } from '../lib/membershipDisplay';
 import { useUnlockStore } from '../store/unlockStore';
 import { useWeeklyStreakStore, type WeeklyStreakProPlan } from '../store/weeklyStreakStore';
 import { BottomNav } from '../components/nav/BottomNav';
 import { MenuMatchChantHeader } from '../components/layout/MenuMatchChantHeader';
 import { AccessBadge } from '../components/ui/AccessBadge';
+import { FreeDeityLeadCard } from '../components/ui/FreeDeityLeadCard';
 
 const WEEKDAYS: { key: StreakIsoWeekday; label: string }[] = [
   { key: 1, label: 'Mon' },
@@ -39,6 +40,7 @@ export function WeeklyStreakPage() {
   const setProNextWeekPlan = useWeeklyStreakStore((s) => s.setProNextWeekPlan);
   const deityForYmd = useWeeklyStreakStore((s) => s.deityForYmd);
   const isDayDone = useWeeklyStreakStore((s) => s.isDayDone);
+  const freeLifetime108Used = useWeeklyStreakStore((s) => s.freeLifetime108Used);
 
   const [draftCurrent, setDraftCurrent] = useState<WeeklyStreakProPlan>({});
   const [draftNext, setDraftNext] = useState<WeeklyStreakProPlan>({});
@@ -91,15 +93,18 @@ export function WeeklyStreakPage() {
           <p className="text-amber-200/75 text-[11px] leading-snug mb-3">
             {t('weeklyStreak.freeSectionBody', { deity: t(`deities.${FREE_WEEKLY_STREAK_DEITY_ID}`) })}
           </p>
-          <p className="text-amber-300/90 text-[10px] font-semibold mb-1.5">{t('weeklyStreak.defaultMapHeading')}</p>
-          <ul className="space-y-1 text-amber-200/85 text-[11px]">
-            {WEEKDAYS.map(({ key, label }) => (
-              <li key={key} className="flex justify-between gap-2 min-w-0">
-                <span className="shrink-0 text-amber-200/60">{label}</span>
-                <span className="truncate text-right">{t(`deities.${FREE_WEEKLY_STREAK_DEITY[key]}`)}</span>
-              </li>
-            ))}
-          </ul>
+          <FreeDeityLeadCard
+            deity={DEITIES.find((d) => d.id === FREE_WEEKLY_STREAK_DEITY_ID)!}
+            name={t(`deities.${FREE_WEEKLY_STREAK_DEITY_ID}`)}
+            badge={t('specials.lifetimeFree108')}
+            onClick={() => {
+              if (weeklyStreakDeityAllowed(FREE_WEEKLY_STREAK_DEITY_ID, proActive, freeLifetime108Used)) {
+                navigate(startGamePath(FREE_WEEKLY_STREAK_DEITY_ID));
+                return;
+              }
+              navigate('/plans');
+            }}
+          />
         </section>
 
         <h2 className="text-amber-300/95 text-sm font-bold mb-2 w-full">{t('weeklyStreak.thisWeekTitle')}</h2>
@@ -112,6 +117,7 @@ export function WeeklyStreakPage() {
             const deityId = deityForYmd(ymd, proActive);
             const done = isDayDone(ymd);
             const isToday = ymd === todayIst;
+            const playAllowed = weeklyStreakDeityAllowed(deityId, proActive, freeLifetime108Used);
             return (
               <div
                 key={ymd}
@@ -127,8 +133,8 @@ export function WeeklyStreakPage() {
                     </p>
                     <div className="mt-1 flex flex-wrap items-center gap-2 min-w-0">
                       <AccessBadge
-                        variant={usesProPlanRow ? 'pro' : 'free'}
-                        label={usesProPlanRow ? t('menu.pro') : t('common.free')}
+                        variant={playAllowed && !usesProPlanRow ? 'free' : 'pro'}
+                        label={playAllowed && !usesProPlanRow ? t('specials.lifetimeFree108') : t('menu.pro')}
                         size="xs"
                       />
                       <p className="text-amber-100 text-sm font-medium truncate">{t(`deities.${deityId}`)}</p>
@@ -142,7 +148,7 @@ export function WeeklyStreakPage() {
                       <motion.button
                         type="button"
                         whileTap={{ scale: 0.98 }}
-                        onClick={() => navigate(startGamePath(deityId))}
+                        onClick={() => navigate(playAllowed ? startGamePath(deityId) : '/plans')}
                         className="px-3 py-2 rounded-lg bg-amber-500 text-white text-xs font-semibold text-center"
                       >
                         {t('weeklyStreak.play108')}

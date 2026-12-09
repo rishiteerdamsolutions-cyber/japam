@@ -1,31 +1,27 @@
 import { resolveDeityId, type DeityId } from '../data/deities';
-import { FREE_STARTER_DEITY } from './freeStarterDeity';
+import { FREE_JAPAM_COUNTER_AUTO_DEITY, FREE_JAPAM_COUNTER_MANUAL_DEITY } from './freePaths';
 
 export type JapamCounterMode = 'manual' | 'auto';
 
-/** Free path for manual Japam Counter. Shanmukha is Pro-gated here. */
-export const FREE_JAPAM_COUNTER_MANUAL_DEITY: DeityId = FREE_STARTER_DEITY;
+export { FREE_JAPAM_COUNTER_AUTO_DEITY, FREE_JAPAM_COUNTER_MANUAL_DEITY };
 
-/** Free path for auto Japam Counter. Narayana is Pro-gated here. */
-export const FREE_JAPAM_COUNTER_AUTO_DEITY: DeityId = FREE_STARTER_DEITY;
-
-/** Auto counter runs one full mantra cycle per japa, up to this count, then waits for save. */
+/** One round is 108. Saving or finishing starts the count for another round. */
 export const AUTO_JAPAM_SESSION_TARGET = 108;
 
 /** Manual counter always starts at zero. */
 export const MANUAL_JAPAM_COUNTER_INITIAL_COUNT = 0;
 
-export function freeJapamCounterDeity(_mode: JapamCounterMode): DeityId {
-  return FREE_STARTER_DEITY;
+export function freeJapamCounterDeity(mode: JapamCounterMode): DeityId {
+  return mode === 'auto' ? FREE_JAPAM_COUNTER_AUTO_DEITY : FREE_JAPAM_COUNTER_MANUAL_DEITY;
 }
 
 export function japamCounterDeityAllowed(
   deityId: DeityId,
   proOrPremiumActive: boolean,
-  _mode: JapamCounterMode = 'manual',
+  mode: JapamCounterMode = 'manual',
 ): boolean {
-  if (deityId === FREE_STARTER_DEITY) return true;
-  return proOrPremiumActive;
+  if (proOrPremiumActive) return true;
+  return deityId === freeJapamCounterDeity(mode);
 }
 
 export function parseJapamCounterDeity(raw: string | null): DeityId | null {

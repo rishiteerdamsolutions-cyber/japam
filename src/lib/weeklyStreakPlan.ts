@@ -1,14 +1,13 @@
 import type { DeityId } from '../data/deities';
-import { FREE_STARTER_DEITY } from './freeStarterDeity';
+import { FREE_WEEKLY_STREAK_DEITY_ID } from './freePaths';
 import { istIsoWeekdayMon1Sun7FromYmd } from './weeklyStreakIst';
+
+export { FREE_WEEKLY_STREAK_DEITY_ID };
 
 /** Monday=1 … Sunday=7 (IST). */
 export type StreakIsoWeekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
-/** Free weekly streak path (Pro unlocks custom deity per weekday). Shanmukha is Pro-gated here. */
-export const FREE_WEEKLY_STREAK_DEITY_ID: DeityId = FREE_STARTER_DEITY;
-
-/** Shown in UI: free users follow Ganesh every IST day. */
+/** Free weekly streak path. Surya, 108 japas once. Pro unlocks a deity per weekday. */
 export const FREE_WEEKLY_STREAK_DEITY: Record<StreakIsoWeekday, DeityId> = {
   1: FREE_WEEKLY_STREAK_DEITY_ID,
   2: FREE_WEEKLY_STREAK_DEITY_ID,
@@ -19,9 +18,14 @@ export const FREE_WEEKLY_STREAK_DEITY: Record<StreakIsoWeekday, DeityId> = {
   7: FREE_WEEKLY_STREAK_DEITY_ID,
 };
 
-export function weeklyStreakDeityAllowed(deityId: DeityId, proOrPremiumActive: boolean): boolean {
-  if (deityId === FREE_WEEKLY_STREAK_DEITY_ID) return true;
-  return proOrPremiumActive;
+export function weeklyStreakDeityAllowed(
+  deityId: DeityId,
+  proOrPremiumActive: boolean,
+  lifetimeUsed = false,
+): boolean {
+  if (proOrPremiumActive) return true;
+  if (deityId !== FREE_WEEKLY_STREAK_DEITY_ID) return false;
+  return !lifetimeUsed;
 }
 
 export function defaultDeityForWeekday(wd: StreakIsoWeekday): DeityId {

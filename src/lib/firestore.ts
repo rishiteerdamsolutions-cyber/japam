@@ -373,30 +373,12 @@ export async function resetMahaYagnaContribution(yagnaId: string, user?: User | 
   }
 }
 
-/** Save japa. Logged-in: backend API only. Uses token retry so japas save reliably (e.g. Maha Japa Yagna). */
-export async function saveUserJapa(_uid: string, counts: JapaCounts): Promise<void> {
-  let token = await getIdTokenWithRetry(null);
-  if (!token) {
-    try {
-      const u = auth?.currentUser;
-      if (u) token = await u.getIdToken(true);
-    } catch {}
-  }
-  if (!token) return;
-  const url = apiUrl('/api/user/japa');
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(counts),
-      });
-      if (res.ok) return;
-    } catch {
-      if (attempt === 2) return;
-      await new Promise((r) => setTimeout(r, 300));
-    }
-  }
+/**
+ * Japa and Pushpa counts stay on the device. This does not call the API, so chanting
+ * or offering flowers does not create a database or hosting write.
+ */
+export async function saveUserJapa(_uid: string, _counts: JapaCounts): Promise<void> {
+  return;
 }
 
 export type PublicActiveUser = {

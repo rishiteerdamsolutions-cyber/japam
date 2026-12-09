@@ -42,35 +42,12 @@ function parseRow(item: unknown): JapamCounterLeaderboardRow | null {
 }
 
 export async function incrementJapamCounter(
-  mode: JapamCounterMode,
-  deityId: DeityId,
-  delta = 1,
+  _mode: JapamCounterMode,
+  _deityId: DeityId,
+  _delta = 1,
 ): Promise<{ yourMonth: number; manualMonth: number; autoMonth: number; monthKey: string } | null> {
-  const token = await getFirebaseIdToken();
-  if (!token) return null;
-  try {
-    const res = await fetch(apiUrl('/api/user/japam-counter-increment'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ mode, deity: deityId, delta }),
-    });
-    const data = (await res.json().catch(() => ({}))) as {
-      ok?: boolean;
-      yourMonth?: number;
-      manualMonth?: number;
-      autoMonth?: number;
-      monthKey?: string;
-    };
-    if (!res.ok || !data.ok) return null;
-    return {
-      yourMonth: Math.max(0, Math.round(Number(data.yourMonth) || 0)),
-      manualMonth: Math.max(0, Math.round(Number(data.manualMonth) || 0)),
-      autoMonth: Math.max(0, Math.round(Number(data.autoMonth) || 0)),
-      monthKey: typeof data.monthKey === 'string' ? data.monthKey : '',
-    };
-  } catch {
-    return null;
-  }
+  /** Manual and auto japas stay on the device. No per-japa server write. */
+  return null;
 }
 
 export async function loadJapamCounterLeaderboard(options: {

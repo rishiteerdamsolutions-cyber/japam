@@ -24,14 +24,11 @@ import {
 import { rankCardAsOfIstLine } from '../lib/japamCounterIst';
 import { normalizeLeaderboardForRankCard, renderRankCardBlob } from '../lib/rankCard';
 import { AccessBadge } from '../components/ui/AccessBadge';
-import { FreeDeityLeadCard } from '../components/ui/FreeDeityLeadCard';
-import { FREE_PUSHPA_DEITY } from '../lib/freePaths';
+import { addPushpaOffered, FREE_PUSHPA_LIMIT, readPushpaOffered } from '../lib/localFreeUse';
 
 const PUSHPA_CUSTOM_DEITY_PHOTO_ENABLED = false;
 
 const FLYING_SIZE = 44;
-const STARTER_PUSHPA_DEITY: DeityId = FREE_PUSHPA_DEITY;
-
 type Flight = {
   key: number;
   offeringId: PushpaOfferingId;
@@ -48,9 +45,9 @@ function parseDeity(raw: string | null): DeityId | null {
   return resolveDeityId(raw);
 }
 
-function pushpaDeityAllowedForUser(deityId: DeityId, proOrPremiumActive: boolean): boolean {
-  if (deityId === STARTER_PUSHPA_DEITY) return true;
-  return proOrPremiumActive;
+function pushpaDeityAllowedForUser(proOrPremiumActive: boolean): boolean {
+  if (proOrPremiumActive) return true;
+  return readPushpaOffered() < FREE_PUSHPA_LIMIT;
 }
 
 function UpacharaSlot({
@@ -114,6 +111,7 @@ export function PushpaAradhanaPage() {
   const [shareError, setShareError] = useState<string | null>(null);
   const [shareNotice, setShareNotice] = useState<string | null>(null);
   const [shareResult, setShareResult] = useState<ShareResult | null>(null);
+  const [flowersOffered, setFlowersOffered] = useState(() => readPushpaOffered());
 
   /** From saved counts: total flowers offered (Pushpa Aradhana), not from the leaderboard fetch. */
   const pushpaMyCount = pushpaBase;
@@ -148,7 +146,7 @@ export function PushpaAradhanaPage() {
   useEffect(() => {
     if (!deityId) return;
     if (unlockPending) return;
-    if (!pushpaDeityAllowedForUser(deityId, proOrPremiumActive)) {
+    if (!pushpaDeityAllowedForUser(proOrPremiumActive)) {
       setSearchParams({}, { replace: true });
       setProRedirectNotice(true);
     }
@@ -157,7 +155,7 @@ export function PushpaAradhanaPage() {
   const handleDeityCardClick = useCallback(
     (id: DeityId) => {
       if (unlockPending) return;
-      if (!pushpaDeityAllowedForUser(id, proOrPremiumActive)) {
+      if (!pushpaDeityAllowedForUser(proOrPremiumActive)) {
         navigate('/plans');
         return;
       }
@@ -175,6 +173,10 @@ export function PushpaAradhanaPage() {
   const handleOfferingClick = useCallback(
     (o: PushpaOffering) => {
       if (inFlightRef.current || !deityId) return;
+      if (!pushpaDeityAllowedForUser(proOrPremiumActive)) {
+        navigate('/plans');
+        return;
+      }
       const btn = offeringBtnRefs.current[o.id];
       const img = deityImgRef.current;
       if (!btn || !img) return;
@@ -216,7 +218,7 @@ export function PushpaAradhanaPage() {
       };
       requestAnimationFrame(() => requestAnimationFrame(run));
     },
-    [deityId],
+    [deityId, navigate, proOrPremiumActive],
   );
 
   const onFlightComplete = useCallback(() => {
@@ -226,14 +228,9 @@ export function PushpaAradhanaPage() {
     inFlightRef.current = false;
     if (deityId) {
       playMatchSfxSelection({ deity: deityId, tier: 3 });
-      if (user) {
-        useJapaStore.getState().addPushpaAradhanaCount(deityId, 1);
-        void loadPushpaAradhanaLeaderboard(deityId)
-          .then(setLeaderboard)
-          .catch(() => {});
-      }
+      setFlowersOffered(addPushpaOffered(1));
     }
-  }, [deityId, user]);
+  }, [deityId]);
 
   const closeShareResult = useCallback(() => {
     if (shareResult?.url) URL.revokeObjectURL(shareResult.url);
@@ -417,7 +414,7 @@ export function PushpaAradhanaPage() {
             <p className="text-amber-400/95 text-[11px] text-center mb-2 max-w-sm">{t('pushpa.proRedirectOnly')}</p>
           ) : (
             <p className="text-amber-200/70 text-[10px] text-center mb-2 max-w-sm">
-              {t('pushpa.proGateNotice', { deity: t(`deities.${STARTER_PUSHPA_DEITY}`) })}
+              {t('pushpa.proGateNotice', { count: flowersOffered, limit: FREE_PUSHPA_LIMIT })}
             </p>
           )}
           {authLoading ? (
@@ -428,22 +425,15 @@ export function PushpaAradhanaPage() {
             </p>
           ) : (
             <p className="text-amber-200/80 text-[11px] text-center mb-3 tabular-nums">
-              {t('pushpa.yourPushpaCount', { count: pushpaMyCount })}
+              {t('pushpa.yourPushpaCount', { count: flowersOffered, limit: FREE_PUSHPA_LIMIT })}
             </p>
           )}
           {user && unlockPending ? (
             <p className="text-amber-200/75 text-[11px] text-center py-10 w-full">{t('common.loading')}</p>
           ) : (
-            <>
-            <FreeDeityLeadCard
-              deity={DEITIES.find((d) => d.id === STARTER_PUSHPA_DEITY)!}
-              name={t(`deities.${STARTER_PUSHPA_DEITY}`)}
-              badge={t('common.free')}
-              onClick={() => handleDeityCardClick(STARTER_PUSHPA_DEITY)}
-            />
             <div className="grid grid-cols-2 min-[400px]:grid-cols-3 gap-2 sm:gap-3 w-full">
-              {DEITIES.filter((d) => d.id !== STARTER_PUSHPA_DEITY).map((d, i) => {
-                const locked = !pushpaDeityAllowedForUser(d.id, proOrPremiumActive);
+              {DEITIES.map((d, i) => {
+                const locked = !pushpaDeityAllowedForUser(proOrPremiumActive);
                 return (
                   <motion.button
                     key={d.id}
@@ -473,7 +463,6 @@ export function PushpaAradhanaPage() {
                 );
               })}
             </div>
-            </>
           )}
           {leaderboardBlock}
         </div>
@@ -513,13 +502,9 @@ export function PushpaAradhanaPage() {
         </p>
         {authLoading ? (
           <p className="text-center text-amber-200/50 text-[clamp(0.55rem,2.6vw,0.65rem)] shrink-0 px-1">…</p>
-        ) : user ? (
-          <p className="text-center text-amber-200/65 text-[clamp(0.55rem,2.6vw,0.65rem)] tabular-nums shrink-0 px-1">
-            {t('pushpa.yourPushpaCount', { count: pushpaMyCount })}
-          </p>
         ) : (
-          <p className="text-center text-amber-200/50 text-[clamp(0.55rem,2.6vw,0.65rem)] shrink-0 px-1">
-            {t('pushpa.yourPushpaCountSignedOut')}
+          <p className="text-center text-amber-200/65 text-[clamp(0.55rem,2.6vw,0.65rem)] tabular-nums shrink-0 px-1">
+            {t('pushpa.yourPushpaCount', { count: flowersOffered, limit: FREE_PUSHPA_LIMIT })}
           </p>
         )}
         {user ? (

@@ -22,6 +22,7 @@ import { FreeDeityLeadCard } from '../components/ui/FreeDeityLeadCard';
 import { MenuMatchChantHeader } from '../components/layout/MenuMatchChantHeader';
 import { JapamCounterLeaderboardPanel } from '../components/japamCounter/JapamCounterLeaderboardPanel';
 import { incrementJapamCounter } from '../lib/japamCounterApi';
+import { addFreeCounterUsed, readFreeCounterUsed } from '../lib/localFreeUse';
 import { useManualJapaTouchLock } from '../hooks/useManualJapaTouchLock';
 import { ensureMantraPreloaded, playMantraOnce, primeAudio, stopAllMantras } from '../hooks/useSound';
 import { pulseMalaBeadTouchHaptic } from '../lib/malaHaptics';
@@ -65,6 +66,7 @@ function JapamCounterSession({ mode }: { mode: JapamCounterMode }) {
   const autoRunningRef = useRef(false);
   const countRef = useRef(MANUAL_JAPAM_COUNTER_INITIAL_COUNT);
   const prevManualSyncCountRef = useRef(MANUAL_JAPAM_COUNTER_INITIAL_COUNT);
+  const sessionCapRef = useRef(AUTO_JAPAM_SESSION_TARGET);
 
   const isAuto = mode === 'auto';
   const freeDeityId = freeJapamCounterDeity(mode);
@@ -107,7 +109,11 @@ function JapamCounterSession({ mode }: { mode: JapamCounterMode }) {
 
   const setDeity = useCallback(
     (id: DeityId) => {
-      const initial = isAuto ? 0 : MANUAL_JAPAM_COUNTER_INITIAL_COUNT;
+      const continueFree =
+        !isAuto && !proOrPremiumActive && id === freeJapamCounterDeity(mode)
+          ? readFreeCounterUsed('manual')
+          : null;
+      const initial = continueFree ?? (isAuto ? 0 : MANUAL_JAPAM_COUNTER_INITIAL_COUNT);
       countRef.current = initial;
       setCount(initial);
       setMantraBusy(false);
@@ -116,7 +122,7 @@ function JapamCounterSession({ mode }: { mode: JapamCounterMode }) {
       setCommitRequest(null);
       setLastCommittedAutoSession(0);
       autoRunningRef.current = false;
-      prevManualSyncCountRef.current = MANUAL_JAPAM_COUNTER_INITIAL_COUNT;
+      prevManualSyncCountRef.current = initial;
       special108LoggedRef.current = false;
       stopAllMantras();
       setSearchParams(
@@ -124,7 +130,7 @@ function JapamCounterSession({ mode }: { mode: JapamCounterMode }) {
         { replace: true },
       );
     },
-    [isAuto, isSpecial108Session, setSearchParams],
+    [isAuto, isSpecial108Session, mode, proOrPremiumActive, setSearchParams],
   );
 
   const handleDeityCardClick = useCallback(
@@ -154,17 +160,27 @@ function JapamCounterSession({ mode }: { mode: JapamCounterMode }) {
   }, []);
 
   useEffect(() => {
+    if (isAuto || !deityId || proOrPremiumActive || deityId !== freeDeityId) return;
+    const used = readFreeCounterUsed('manual');
+    countRef.current = used;
+    prevManualSyncCountRef.current = used;
+    setCount(used);
+  }, [deityId, freeDeityId, isAuto, proOrPremiumActive]);
+
+  useEffect(() => {
     if (!isAuto || !autoRunning || !deityId) return;
     let cancelled = false;
+    const freeLimited = !proOrPremiumActive && deityId === freeDeityId;
 
     const loop = async () => {
-      while (!cancelled && autoRunningRef.current && countRef.current < AUTO_JAPAM_SESSION_TARGET) {
+      while (!cancelled && autoRunningRef.current && countRef.current < sessionCapRef.current) {
         await playMantraOnce(deityId);
         if (cancelled || !autoRunningRef.current) break;
-        const next = Math.min(countRef.current + 1, AUTO_JAPAM_SESSION_TARGET);
+        const next = Math.min(countRef.current + 1, sessionCapRef.current);
         countRef.current = next;
         setCount(next);
-        if (next >= AUTO_JAPAM_SESSION_TARGET) {
+        if (freeLimited) addFreeCounterUsed('auto', 1);
+        if (next >= sessionCapRef.current) {
           autoRunningRef.current = false;
           setAutoRunning(false);
         }
@@ -181,17 +197,20 @@ function JapamCounterSession({ mode }: { mode: JapamCounterMode }) {
       cancelled = true;
       stopAllMantras();
     };
-  }, [autoRunning, deityId, isAuto]);
+  }, [autoRunning, deityId, freeDeityId, isAuto, proOrPremiumActive]);
 
   const onManualBeadRoll = useCallback(() => {
     if (!deityId || countRef.current >= AUTO_JAPAM_SESSION_TARGET) return;
+    const freeLimited = !proOrPremiumActive && deityId === freeDeityId;
+    if (freeLimited && readFreeCounterUsed('manual') >= AUTO_JAPAM_SESSION_TARGET) return;
 
     const next = Math.min(countRef.current + 1, AUTO_JAPAM_SESSION_TARGET);
     countRef.current = next;
     setCount(next);
+    if (freeLimited) addFreeCounterUsed('manual', 1);
     pulseMalaBeadTouchHaptic();
     void playMantraOnce(deityId);
-  }, [deityId]);
+  }, [deityId, freeDeityId, proOrPremiumActive]);
 
   useEffect(() => {
     if (isAuto || !deityId || !user?.uid) return;
@@ -232,14 +251,24 @@ function JapamCounterSession({ mode }: { mode: JapamCounterMode }) {
   );
 
   const onStartAuto = useCallback(() => {
+    if (!deityId) return;
+    const freeLimited = !proOrPremiumActive && deityId === freeDeityId;
+    const startAt = freeLimited ? readFreeCounterUsed('auto') : 0;
+    if (startAt >= AUTO_JAPAM_SESSION_TARGET) {
+      navigate('/plans', {
+        state: withReturnTo(currentReturnPath(location.pathname, location.search)),
+      });
+      return;
+    }
     primeAudio();
     setSaveNotice(null);
     setLastCommittedAutoSession(0);
-    countRef.current = 0;
-    setCount(0);
+    sessionCapRef.current = AUTO_JAPAM_SESSION_TARGET;
+    countRef.current = startAt;
+    setCount(startAt);
     autoRunningRef.current = true;
     setAutoRunning(true);
-  }, []);
+  }, [deityId, freeDeityId, location.pathname, location.search, navigate, proOrPremiumActive]);
 
   const onEndAuto = useCallback(() => {
     primeAudio();
@@ -295,7 +324,11 @@ function JapamCounterSession({ mode }: { mode: JapamCounterMode }) {
           <FreeDeityLeadCard
             deity={DEITIES.find((d) => d.id === freeDeityId)!}
             name={t(`deities.${freeDeityId}`)}
-            badge={t('common.free')}
+            badge={
+              japamCounterDeityAllowed(freeDeityId, proOrPremiumActive, mode)
+                ? t('common.free')
+                : t('pushpa.proGateCard')
+            }
             onClick={() => handleDeityCardClick(freeDeityId)}
           />
           {user && unlockPending ? (
@@ -388,9 +421,19 @@ function JapamCounterSession({ mode }: { mode: JapamCounterMode }) {
                 <button
                   type="button"
                   className="text-emerald-200/90 text-xs font-semibold text-center leading-snug underline"
-                  onClick={onResetCount}
+                  onClick={() => {
+                    if (!proOrPremiumActive && deityId === freeDeityId) {
+                      navigate('/plans', {
+                        state: withReturnTo(currentReturnPath(location.pathname, location.search)),
+                      });
+                      return;
+                    }
+                    onResetCount();
+                  }}
                 >
-                  {t('specials.japamCounterCountAgain')}
+                  {!proOrPremiumActive && deityId === freeDeityId
+                    ? t('specials.free108NeedsPro')
+                    : t('specials.japamCounterCountAgain')}
                 </button>
               ) : (
                 <p className="text-amber-200/55 text-[10px] text-center leading-snug max-w-[16rem]">
@@ -509,13 +552,27 @@ function JapamCounterSession({ mode }: { mode: JapamCounterMode }) {
             <motion.button
               type="button"
               whileTap={{ scale: 0.99 }}
-              onClick={onCompleteAuto}
+              onClick={() => {
+                if (
+                  !proOrPremiumActive &&
+                  deity.id === freeDeityId &&
+                  count >= AUTO_JAPAM_SESSION_TARGET
+                ) {
+                  navigate('/plans', {
+                    state: withReturnTo(currentReturnPath(location.pathname, location.search)),
+                  });
+                  return;
+                }
+                onCompleteAuto();
+              }}
               disabled={unlockPending}
               className="w-full py-3.5 rounded-2xl font-semibold text-white bg-amber-500 hover:bg-amber-400 disabled:opacity-50"
             >
-              {count >= AUTO_JAPAM_SESSION_TARGET
-                ? t('specials.autoJapamCounterComplete')
-                : t('specials.autoJapamCounterSaveSession')}
+              {!proOrPremiumActive && deity.id === freeDeityId && count >= AUTO_JAPAM_SESSION_TARGET
+                ? t('specials.free108NeedsPro')
+                : count >= AUTO_JAPAM_SESSION_TARGET
+                  ? t('specials.autoJapamCounterComplete')
+                  : t('specials.autoJapamCounterSaveSession')}
             </motion.button>
           ) : (
             <motion.button

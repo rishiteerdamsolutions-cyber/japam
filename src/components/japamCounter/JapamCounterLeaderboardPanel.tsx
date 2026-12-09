@@ -73,7 +73,6 @@ export function JapamCounterLeaderboardPanel({
   }, [refreshLeaderboard]);
 
   const prevSessionCount = useRef(0);
-  const externalRefreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (syncMode !== 'external') return;
@@ -88,14 +87,7 @@ export function JapamCounterLeaderboardPanel({
     } else {
       setMonthAuto((v) => v + delta);
     }
-    if (externalRefreshTimer.current) clearTimeout(externalRefreshTimer.current);
-    externalRefreshTimer.current = setTimeout(() => {
-      void refreshLeaderboard();
-    }, 450);
-    return () => {
-      if (externalRefreshTimer.current) clearTimeout(externalRefreshTimer.current);
-    };
-  }, [sessionCount, mode, syncMode, refreshLeaderboard]);
+  }, [sessionCount, mode, syncMode]);
 
   useEffect(() => {
     if (syncMode !== 'live') return;

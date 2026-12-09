@@ -103,7 +103,11 @@ export function Japa108SpecialPage() {
           <FreeDeityLeadCard
             deity={freeDeity}
             name={t(`deities.${freeDeity.id}`)}
-            badge={t('common.free')}
+            badge={
+              japa108DeityAllowed(freeDeity.id, proOrPremiumActive)
+                ? t('common.free')
+                : t('pushpa.proGateCard')
+            }
             onClick={() => handleDeityCardClick(freeDeity.id)}
           />
           {user ? (

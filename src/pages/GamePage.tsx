@@ -28,7 +28,8 @@ import { pushableFullWidthFrontClass } from '../lib/landingCtaStyles';
 import { CTA } from '../lib/ctaCopy';
 import { shouldOfferResumePausedGame } from '../lib/pausedGameResume';
 import { hasActivePaidAccess } from '../lib/membershipDisplay';
-import { japa108DeityAllowed } from '../lib/japa108Special';
+import { FREE_JAPA_108_DEITY } from '../lib/freePaths';
+import { free108RoundUsed, markFree108RoundUsed } from '../lib/localFreeUse';
 import { istaDevataDeityAllowed, isPlayableDeityMode } from '../lib/istaDevataAccess';
 import { weeklyStreakDeityAllowed } from '../lib/weeklyStreakPlan';
 import { useWeeklyStreakStore } from '../store/weeklyStreakStore';
@@ -186,13 +187,17 @@ export function GamePage() {
     !isSpecial108 &&
     !isWeeklyStreak &&
     !isInviteIntro;
+  const free108SpentAtOpen = useState(() => free108RoundUsed('japa108'))[0];
   const streakLoaded = useWeeklyStreakStore((s) => s.loaded);
   const freeLifetime108Used = useWeeklyStreakStore((s) => s.freeLifetime108Used);
   const hydrateStreak = useWeeklyStreakStore((s) => s.hydrate);
   const deityProBlocked =
     isIstaDevataPlay && !istaDevataDeityAllowed(mode, proOrPremiumActive);
   const japa108ProBlocked =
-    isSpecial108 && isPlayableDeityMode(mode) && !japa108DeityAllowed(mode, proOrPremiumActive);
+    isSpecial108 &&
+    isPlayableDeityMode(mode) &&
+    !proOrPremiumActive &&
+    (mode !== FREE_JAPA_108_DEITY || free108SpentAtOpen);
   const weeklyStreakProBlocked =
     isWeeklyStreak &&
     isPlayableDeityMode(mode) &&
@@ -206,6 +211,22 @@ export function GamePage() {
     if (!isWeeklyStreak) return;
     hydrateStreak(proOrPremiumActive);
   }, [isWeeklyStreak, hydrateStreak, proOrPremiumActive]);
+
+  /** Opening the free Ganesha 108 uses the one free round. This visit can finish it. */
+  useEffect(() => {
+    if (!isSpecial108 || mode !== FREE_JAPA_108_DEITY || free108SpentAtOpen) return;
+    if (!isGuest && user?.uid && levelsUnlocked === null) return;
+    if (proOrPremiumActive) return;
+    markFree108RoundUsed('japa108');
+  }, [
+    isSpecial108,
+    proOrPremiumActive,
+    mode,
+    free108SpentAtOpen,
+    isGuest,
+    user?.uid,
+    levelsUnlocked,
+  ]);
 
   /** Per-special free deity gates (blocks direct `/game?mode=…` URLs). */
   useEffect(() => {

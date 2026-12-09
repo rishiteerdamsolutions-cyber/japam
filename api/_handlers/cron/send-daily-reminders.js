@@ -5,10 +5,8 @@ const REMINDER_SOUND_URL = '/sounds/notification.mp3';
 
 function buildNotificationText(displayName) {
   const name = typeof displayName === 'string' && displayName.trim() ? displayName.trim() : null;
-  const title = name ? `Namaskaram ${name} \uD83D\uDE4F` : 'Japam reminder \uD83D\uDE4F';
-  const body = name
-    ? "It's time for your daily japa! Chant your favourite God's name and remove obstacles. Open Japam now."
-    : "Time to chant your favourite God's name. Open Japam for your daily japa.";
+  const title = name ? `Namaskaram ${name} \uD83D\uDE4F` : 'Daily 108 japa \uD83D\uDE4F';
+  const body = 'Time for your daily 108 japa. Open Japam and chant.';
   return { title, body };
 }
 

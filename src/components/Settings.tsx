@@ -209,7 +209,7 @@ export function Settings({ onBack }: SettingsProps) {
   const setReminder = useReminderStore((s) => s.setReminder);
   const [savingReminder, setSavingReminder] = useState(false);
   const [draftReminderEnabled, setDraftReminderEnabled] = useState(false);
-  const [draftReminderTime, setDraftReminderTime] = useState('07:00');
+  const [draftReminderTime, setDraftReminderTime] = useState('06:00');
   const [reminderSaveMessage, setReminderSaveMessage] = useState<string | null>(null);
   const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>(() => {
     if (typeof Notification === 'undefined') return 'unsupported';
@@ -364,7 +364,7 @@ export function Settings({ onBack }: SettingsProps) {
   useEffect(() => {
     if (!reminderLoaded) return;
     setDraftReminderEnabled(reminder.enabled);
-    setDraftReminderTime(reminder.time || '07:00');
+    setDraftReminderTime(reminder.time || '06:00');
     setReminderSaveMessage(null);
   }, [reminderLoaded, reminder.enabled, reminder.time]);
   useEffect(() => {
@@ -647,7 +647,7 @@ export function Settings({ onBack }: SettingsProps) {
             <SettingsCard
               icon={Icons.bell}
               label="Reminder"
-              badge={reminder.enabled ? reminder.time || '07:00' : 'Off'}
+              badge={reminder.enabled ? reminder.time || '06:00' : 'Off'}
               expanded={expanded === 'reminder'}
               onToggle={() => toggle('reminder')}
             >
@@ -665,9 +665,9 @@ export function Settings({ onBack }: SettingsProps) {
                 )}
                 {isInstalled && <p className="text-green-400/90 text-xs">✓ App installed</p>}
                 <p className="text-amber-200/65 text-[11px] leading-snug">
-                  For alarms when your phone is locked, install Japam to your home screen, allow notifications,
-                  and on Android disable battery optimization for Japam. The system plays your notification sound;
-                  open the app once after saving to register the alarm.
+                  Daily 108 at 6:00. Install Japam on the home screen and allow notifications once.
+                  The phone then plays its notification sound at that time even when Japam is closed.
+                  On Android, also turn off battery optimization for Japam.
                 </p>
                 {notifPermission !== 'unsupported' && notifPermission !== 'granted' && (
                   <div className="rounded-xl bg-black/30 p-3">

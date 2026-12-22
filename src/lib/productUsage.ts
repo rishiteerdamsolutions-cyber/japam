@@ -24,6 +24,7 @@ export function pathnameToUsageKey(pathname: string): string | null {
   if (pathname === '/marathons') return 'page_marathons';
   if (pathname === '/maha-yagnas') return 'page_maha_yagnas';
   if (pathname === '/specials') return 'page_specials';
+  if (pathname === '/sankalpa' || pathname === '/sankalpa/japa') return 'page_sankalpa';
   if (pathname === '/pushpa-aradhana') return 'page_pushpa_aradhana';
   if (pathname === '/special-108-japa') return 'page_special_108_japa';
   if (pathname === '/weekly-streak') return 'page_weekly_streak';

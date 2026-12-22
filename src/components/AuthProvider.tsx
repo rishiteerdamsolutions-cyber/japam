@@ -7,6 +7,7 @@ import { useUnlockStore } from '../store/unlockStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { usePowersInventoryStore } from '../store/powersInventoryStore';
 import { useProfileStore } from '../store/profileStore';
+import { useSankalpaStore } from '../store/sankalpaStore';
 import { useDailyReminder } from '../hooks/useDailyReminder';
 import { RefAttribution } from './RefAttribution';
 import { ProfileNamePrompt } from './auth/ProfileNamePrompt';
@@ -31,6 +32,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const loadPowersInventory = usePowersInventoryStore((s) => s.load);
   const ensureStarterPackOnce = usePowersInventoryStore((s) => s.ensureStarterPackOnce);
   const loadProfile = useProfileStore((s) => s.load);
+  const loadSankalpa = useSankalpaStore((s) => s.load);
   useDailyReminder();
 
   useEffect(() => {
@@ -76,8 +78,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loadJapa(user?.uid);
       loadUnlock(user?.uid);
       loadProfile();
+      void loadSankalpa(user?.uid);
     }
-  }, [user?.uid, authLoading, loadProgress, loadJapa, loadUnlock, loadProfile]);
+  }, [user?.uid, authLoading, loadProgress, loadJapa, loadUnlock, loadProfile, loadSankalpa]);
   return (
     <>
       <RefAttribution />

@@ -8,6 +8,7 @@ import { OutOfLivesOverlay } from './OutOfLivesOverlay';
 import { ActiveUsersStrip } from './ActiveUsersStrip';
 import { useGameStore, type AnniversarySessionFlavor } from '../../store/gameStore';
 import { useJapaStore } from '../../store/japaStore';
+import { useSankalpaStore } from '../../store/sankalpaStore';
 import { useLivesStore } from '../../store/livesStore';
 import { LEVELS, ANNIVERSARY_COUPLE_LAST_LEVEL_INDEX } from '../../data/levels';
 import { INVITE_INTRO_JAPA_TARGET } from '../../lib/deityInvite';
@@ -121,6 +122,7 @@ function GameBottomStrip({
   const yagnaId = useGameStore((s) => s.yagnaId);
   const overrideJapaTarget = useGameStore((s) => s.overrideJapaTarget);
   const special108JapaFlag = useGameStore((s) => s.special108Japa);
+  const sankalpaJapaFlag = useGameStore((s) => s.sankalpaJapa);
   const weeklyStreakJapaFlag = useGameStore((s) => s.weeklyStreakJapa);
   const anniversaryJapasHusband = useGameStore((s) => s.anniversaryJapasHusband);
   const anniversaryJapasWife = useGameStore((s) => s.anniversaryJapasWife);
@@ -128,6 +130,7 @@ function GameBottomStrip({
   const deityTarget: DeityId | undefined = mode !== 'general' ? (mode as DeityId) : undefined;
   const sessionCredits108JapaSpecialHud =
     special108JapaFlag === true ||
+    sankalpaJapaFlag === true ||
     weeklyStreakJapaFlag === true ||
     (!!deityTarget &&
       occasionKind == null &&
@@ -208,6 +211,10 @@ interface GameScreenProps {
   anniversarySessionFlavor?: AnniversarySessionFlavor;
   /** Specials → 108 Japa (īṣṭa path, 108 japa in one session). */
   special108Japa?: boolean;
+  /** Sankalpa playful match-3. Target and seed come from the saved wish. */
+  sankalpaJapa?: boolean;
+  sankalpaJapaTarget?: number;
+  sankalpaSeedJapas?: number;
   /** Specials → Weekly streak 108 (isolated from platform japa). */
   weeklyStreakJapa?: boolean;
   /** Deity invite: short preview session (no saved progress). */
@@ -234,6 +241,9 @@ export function GameScreen({
   anniversaryIsHost = false,
   anniversarySessionFlavor = 'occasion',
   special108Japa = false,
+  sankalpaJapa = false,
+  sankalpaJapaTarget,
+  sankalpaSeedJapas = 0,
   weeklyStreakJapa = false,
   inviteIntroJapa = false,
 }: GameScreenProps) {
@@ -499,6 +509,12 @@ export function GameScreen({
         initGame(mode, 0, { marathonId: marathonId ?? undefined, marathonTargetJapas, yagnaId: yagnaId ?? undefined });
       } else if (weeklyStreakJapa && mode !== 'general') {
         initGame(mode, 0, { overrideJapaTarget: 108, weeklyStreakJapa: true });
+      } else if (sankalpaJapa && mode !== 'general' && sankalpaJapaTarget) {
+        initGame(mode, 0, {
+          overrideJapaTarget: sankalpaJapaTarget,
+          sankalpaJapa: true,
+          seedJapas: sankalpaSeedJapas,
+        });
       } else if (special108Japa && mode !== 'general') {
         initGame(mode, 0, { overrideJapaTarget: 108, special108Japa: true });
       } else if (occasionKind === 'birthday') {
@@ -566,6 +582,8 @@ export function GameScreen({
     anniversaryIsHost,
     anniversarySessionFlavor,
     special108Japa,
+    sankalpaJapa,
+    sankalpaJapaTarget,
     weeklyStreakJapa,
     inviteIntroJapa,
   ]);
@@ -611,6 +629,9 @@ export function GameScreen({
               await useJapaStore.getState().flushJapas();
             } else if (gs.special108Japa) {
               await useJapaStore.getState().flushJapas();
+            }
+            if (gs.sankalpaJapa) {
+              await useSankalpaStore.getState().flush();
             }
           } catch {
             /* ignore */
@@ -779,6 +800,7 @@ export function GameScreen({
         setPauseError(null);
         setPauseSaving(true);
         if (yagnaId || marathonId || useGameStore.getState().special108Japa) await flushJapas();
+        if (useGameStore.getState().sankalpaJapa) await useSankalpaStore.getState().flush();
         const ok = await saveUserPausedGame(user.uid, payload as unknown as Record<string, unknown>, user);
         setPauseSaving(false);
         if (!ok) {
@@ -800,6 +822,7 @@ export function GameScreen({
       exitWithSavedNotice();
     } else {
       if (user?.uid && (yagnaId || marathonId || useGameStore.getState().special108Japa)) await flushJapas();
+      if (useGameStore.getState().sankalpaJapa) await useSankalpaStore.getState().flush();
       exitWithSavedNotice();
     }
   }, [savePausedState, user, onBack, flushJapas, yagnaId, marathonId]);
@@ -827,6 +850,7 @@ export function GameScreen({
   // When leaving via overlay (won/lost), flush japas before navigating.
   const handleMenuBack = useCallback(async () => {
     if (user?.uid && (yagnaId || marathonId || useGameStore.getState().special108Japa)) await flushJapas();
+    if (useGameStore.getState().sankalpaJapa) await useSankalpaStore.getState().flush();
     allowNavigationRef.current();
     onBack();
   }, [user?.uid, yagnaId, marathonId, flushJapas, onBack]);
@@ -1267,10 +1291,10 @@ export function GameScreen({
             isMarathon={isMarathon}
             winFooterNote={streakWinFooterNote}
             completedLevelNumber={
-              isMarathon || special108Japa || weeklyStreakJapa ? undefined : currentLevelIndex + 1
+              isMarathon || special108Japa || sankalpaJapa || weeklyStreakJapa ? undefined : currentLevelIndex + 1
             }
             onMenu={handleMenuBack}
-            onNext={isMarathon || special108Japa || weeklyStreakJapa ? undefined : handleNext}
+            onNext={isMarathon || special108Japa || sankalpaJapa || weeklyStreakJapa ? undefined : handleNext}
             onDownloadWeeklyProgressCard={weeklyStreakJapa ? handleDownloadWeeklyProgressCard : undefined}
             onOpenWeeklyStreakHandwritingDownloads={
               weeklyStreakJapa ? openWeeklyStreakHandwritingDownloads : undefined

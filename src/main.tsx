@@ -67,6 +67,8 @@ const PushpaAradhanaPage = lazy(() =>
   import('./pages/PushpaAradhanaPage').then((m) => ({ default: m.PushpaAradhanaPage })),
 )
 const SpecialsPage = lazy(() => import('./pages/SpecialsPage').then((m) => ({ default: m.SpecialsPage })))
+const SankalpaPage = lazy(() => import('./pages/SankalpaPage').then((m) => ({ default: m.SankalpaPage })))
+const SankalpaJapaPage = lazy(() => import('./pages/SankalpaJapaPage').then((m) => ({ default: m.SankalpaJapaPage })))
 const Japa108SpecialPage = lazy(() =>
   import('./pages/Japa108SpecialPage').then((m) => ({ default: m.Japa108SpecialPage })),
 )
@@ -131,6 +133,22 @@ createRoot(document.getElementById('root')!).render(
           }
         />
         <Route path="/specials" element={<SpecialsPage />} />
+        <Route
+          path="/sankalpa"
+          element={
+            <RequireAuth>
+              <SankalpaPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/sankalpa/japa"
+          element={
+            <RequireAuth>
+              <SankalpaJapaPage />
+            </RequireAuth>
+          }
+        />
         <Route
           path="/special-108-japa"
           element={

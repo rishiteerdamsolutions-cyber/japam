@@ -111,6 +111,7 @@ import * as kidsWorldPresenceHandler from './_handlers/kids-world/presence.js';
 import * as publicPushpaAradhanaLeaderboardHandler from './_handlers/public/pushpa-abhisheka-leaderboard.js';
 import * as publicJapamCounterLeaderboardHandler from './_handlers/public/japam-counter-leaderboard.js';
 import * as userJapamCounterIncrementHandler from './_handlers/user/japam-counter-increment.js';
+import * as userSankalpaHandler from './_handlers/user/sankalpa.js';
 import * as publicAppConfigHandler from './_handlers/public/app-config.js';
 import * as adminAppConfigHandler from './_handlers/admin/app-config.js';
 import * as userReminderHandler from './_handlers/user/reminder.js';
@@ -275,6 +276,8 @@ const HANDLERS = {
   'GET public/pushpa-abhisheka-leaderboard': publicPushpaAradhanaLeaderboardHandler,
   'GET public/japam-counter-leaderboard': publicJapamCounterLeaderboardHandler,
   'POST user/japam-counter-increment': userJapamCounterIncrementHandler,
+  'GET user/sankalpa': userSankalpaHandler,
+  'POST user/sankalpa': userSankalpaHandler,
   'GET public/app-config': publicAppConfigHandler,
   'GET admin/app-config': adminAppConfigHandler,
   'POST admin/app-config': adminAppConfigHandler,

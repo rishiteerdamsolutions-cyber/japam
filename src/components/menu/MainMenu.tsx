@@ -26,6 +26,7 @@ import { PushableButton } from '../ui/PushableButton';
 import { CTA } from '../../lib/ctaCopy';
 import { trackProductUsage } from '../../lib/productUsage';
 import { useViewportLock } from '../../hooks/useViewportLock';
+import { SankalpaMenuBanner } from './SankalpaMenuBanner';
 /** `public/japam.gif` — keyed transparent intro (640px wide) until Ista Devata is tapped. */
 const ISTA_DEVATA_INTRO_GIF_SRC = '/japam.gif';
 
@@ -192,6 +193,8 @@ export function MainMenu({ onSelect, onOpenSettings, introHeroSlot, demoNotice, 
 
         {!istaDevataRevealed ? (
           <>
+            <SankalpaMenuBanner />
+
             {/* 2 — Yesterday’s achievers */}
             <div className="relative z-20 shrink-0 w-full -mx-1 px-1 py-1.5 rounded-lg bg-black/20">
               <ActiveUsersStrip />
@@ -276,6 +279,7 @@ export function MainMenu({ onSelect, onOpenSettings, introHeroSlot, demoNotice, 
           </>
         ) : (
           <>
+            <SankalpaMenuBanner />
             <div className="relative z-20 shrink-0 w-full -mx-1 px-1 py-1.5 rounded-lg bg-black/20">
               <ActiveUsersStrip />
             </div>

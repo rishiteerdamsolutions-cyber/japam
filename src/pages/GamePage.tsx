@@ -33,7 +33,10 @@ import { free108RoundUsed, markFree108RoundUsed } from '../lib/localFreeUse';
 import { istaDevataDeityAllowed, isPlayableDeityMode } from '../lib/istaDevataAccess';
 import { weeklyStreakDeityAllowed } from '../lib/weeklyStreakPlan';
 import { useWeeklyStreakStore } from '../store/weeklyStreakStore';
+import { useSankalpaStore } from '../store/sankalpaStore';
+import { currentSankalpaDuty } from '../lib/sankalpaPlan';
 import { withReturnTo } from '../lib/navigationReturn';
+import { isFirebaseConfigured } from '../lib/firebase';
 
 function parseGameMode(rawMode: string | null): GameMode {
   if (!rawMode) return 'general';
@@ -73,6 +76,8 @@ export function GamePage() {
 
   const isSpecial108Url =
     searchParams.get('special108') === '1' && !gameContextId && !occasionKind;
+  const isSankalpaUrl =
+    searchParams.get('sankalpa') === '1' && !gameContextId && !occasionKind && !isSpecial108Url;
   const isWeeklyStreakUrl =
     searchParams.get('weeklyStreak') === '1' && !gameContextId && !occasionKind;
   const introParam = searchParams.get('intro');
@@ -85,6 +90,7 @@ export function GamePage() {
   const mode =
     isGuest &&
     !isSpecial108Url &&
+    !isSankalpaUrl &&
     !isWeeklyStreakUrl &&
     !isInviteIntroUrl &&
     parsedMode === 'general'
@@ -92,13 +98,49 @@ export function GamePage() {
       : parsedMode;
   const isInviteIntro = isGuest && isInviteIntroUrl && parsedMode !== 'general';
   const isSpecial108 = isSpecial108Url && parsedMode !== 'general';
+  const isSankalpa = isSankalpaUrl && parsedMode !== 'general';
   const isWeeklyStreak = isWeeklyStreakUrl && parsedMode !== 'general';
+  const sankalpaRecord = useSankalpaStore((s) => s.record);
+  const sankalpaLoaded = useSankalpaStore((s) => s.loaded);
+  const loadSankalpa = useSankalpaStore((s) => s.load);
+  const sankalpaDuty =
+    isSankalpa && sankalpaRecord
+      ? sankalpaRecord.duties.find((d) => d.deityId === parsedMode) ?? null
+      : null;
 
   /** `special108=1` without a valid deity in `mode` — send user to the 108 Japa picker. */
   useEffect(() => {
     if (!isSpecial108Url || parsedMode !== 'general') return;
     navigate('/special-108-japa', { replace: true });
   }, [isSpecial108Url, parsedMode, navigate]);
+
+  useEffect(() => {
+    if (!isSankalpaUrl) return;
+    void loadSankalpa(user?.uid);
+  }, [isSankalpaUrl, loadSankalpa, user?.uid]);
+
+  useEffect(() => {
+    if (!isSankalpaUrl) return;
+    if (parsedMode === 'general') {
+      navigate('/sankalpa', { replace: true });
+      return;
+    }
+    if (!sankalpaLoaded || authLoading) return;
+    if (isFirebaseConfigured && !user?.uid) {
+      const ret = encodeURIComponent(`/game?mode=${encodeURIComponent(parsedMode)}&level=0&sankalpa=1`);
+      navigate(`/signin?return=${ret}`, { replace: true });
+      return;
+    }
+    const duty = sankalpaRecord?.duties.find((d) => d.deityId === parsedMode) ?? null;
+    const current = sankalpaRecord ? currentSankalpaDuty(sankalpaRecord.duties) : null;
+    if (!sankalpaRecord || !duty) {
+      navigate('/sankalpa', { replace: true });
+      return;
+    }
+    if (sankalpaRecord.status === 'active' && current && current.deityId !== parsedMode && duty.done >= duty.target) {
+      navigate('/sankalpa', { replace: true });
+    }
+  }, [isSankalpaUrl, parsedMode, sankalpaLoaded, sankalpaRecord, user?.uid, authLoading, navigate]);
 
   /** `weeklyStreak=1` without deity mode — open streak hub. */
   useEffect(() => {
@@ -146,7 +188,7 @@ export function GamePage() {
     ? 0
     : gameContextId
     ? 0
-    : isSpecial108 || isWeeklyStreak
+    : isSpecial108 || isWeeklyStreak || isSankalpa
     ? 0
     : anniversarySession
     ? Math.max(
@@ -185,6 +227,7 @@ export function GamePage() {
     !isMarathon &&
     !occasionKind &&
     !isSpecial108 &&
+    !isSankalpa &&
     !isWeeklyStreak &&
     !isInviteIntro;
   const free108SpentAtOpen = useState(() => free108RoundUsed('japa108'))[0];
@@ -284,7 +327,7 @@ export function GamePage() {
 
   /** Block skipping ahead by URL: only the next sequential level (per saved progress) may open. */
   useEffect(() => {
-    if (!user?.uid || isGuest || gameContextId || occasionKind || isSpecial108 || !progressLoaded) return;
+    if (!user?.uid || isGuest || gameContextId || occasionKind || isSpecial108 || isSankalpa || !progressLoaded) return;
     const playable = useProgressStore.getState().getCurrentLevelIndex(mode);
     if (parsedLevel > playable) {
       const next = new URLSearchParams(searchParams);
@@ -297,6 +340,7 @@ export function GamePage() {
     gameContextId,
     occasionKind,
     isSpecial108,
+    isSankalpa,
     progressLoaded,
     mode,
     parsedLevel,
@@ -328,6 +372,8 @@ export function GamePage() {
 
   const expectedKey = isMarathon
     ? (yagnaId ? `japam-paused-yagna-${yagnaId}` : `japam-paused-marathon-${marathonId}`)
+    : isSankalpa
+    ? `japam-paused-sankalpa-${mode}`
     : isSpecial108
     ? `japam-paused-special108-${mode}`
     : isWeeklyStreak
@@ -436,7 +482,7 @@ export function GamePage() {
     };
     load();
     return () => { cancelled = true; };
-  }, [mode, levelIndex, isMarathon, isSpecial108, isWeeklyStreak, marathonId, yagnaId, expectedKey, isLocked, paywallPending, user, authLoading, occasionKind, isGuest, inviteFresh, progressLoaded]);
+  }, [mode, levelIndex, isMarathon, isSpecial108, isSankalpa, isWeeklyStreak, marathonId, yagnaId, expectedKey, isLocked, paywallPending, user, authLoading, occasionKind, isGuest, inviteFresh, progressLoaded]);
 
   const handleResume = () => {
     if (resumePending) {
@@ -523,12 +569,14 @@ export function GamePage() {
       navigate('/');
     } else if (isWeeklyStreak) {
       navigate('/weekly-streak');
+    } else if (isSankalpa) {
+      navigate('/sankalpa');
     } else if (isSpecial108) {
       navigate('/special-108-japa');
     } else {
       navigate('/levels');
     }
-  }, [navigate, location.state, isMarathon, yagnaId, isGuest, isInviteIntro, occasionKind, isSpecial108, isWeeklyStreak]);
+  }, [navigate, location.state, isMarathon, yagnaId, isGuest, isInviteIntro, occasionKind, isSpecial108, isSankalpa, isWeeklyStreak]);
 
   const handlePlayNameSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -582,9 +630,11 @@ export function GamePage() {
         !isMarathon &&
         !occasionKind &&
         !isSpecial108 &&
+        !isSankalpa &&
         !isWeeklyStreak &&
         !inviteFresh &&
-        !progressLoaded))
+        !progressLoaded) ||
+      (isSankalpa && (!sankalpaLoaded || !sankalpaDuty)))
   ) {
     return (
       <div className="relative min-h-screen flex items-center justify-center overflow-hidden">
@@ -729,7 +779,7 @@ export function GamePage() {
       onOpenWeeklyStreakHandwritingDownloads={
         isWeeklyStreak ? () => navigate('/japa#japa-dashboard-weekly-streak') : undefined
       }
-      onNextLevel={isMarathon || isSpecial108 || isWeeklyStreak ? undefined : (m, idx) => handleNextLevel(m, idx)}
+      onNextLevel={isMarathon || isSpecial108 || isSankalpa || isWeeklyStreak ? undefined : (m, idx) => handleNextLevel(m, idx)}
       occasionKind={occasionKind}
       occasionJapaTarget={occasionKind === 'birthday' ? occasionTarget : undefined}
       anniversarySessionId={anniversarySession}
@@ -737,6 +787,9 @@ export function GamePage() {
       anniversaryIsHost={occasionKind === 'anniversary' ? anniversaryHost : undefined}
       anniversarySessionFlavor={occasionKind === 'anniversary' ? anniversarySessionFlavor : undefined}
       special108Japa={isSpecial108}
+      sankalpaJapa={isSankalpa}
+      sankalpaJapaTarget={sankalpaDuty?.target}
+      sankalpaSeedJapas={sankalpaDuty?.done}
       weeklyStreakJapa={isWeeklyStreak}
     />
     </>

@@ -1,0 +1,53 @@
+{
+  "evaluatedAt": "2026-12-22T11:42:15.167Z",
+  "heldOutIntent": {
+    "ok": 129,
+    "total": 129,
+    "pct": 100
+  },
+  "heldOutHarm": {
+    "ok": 20,
+    "total": 20,
+    "pct": 100
+  },
+  "heldOutSeverity": {
+    "ok": 12,
+    "total": 12,
+    "pct": 100
+  },
+  "unseenIntent": {
+    "ok": 37,
+    "total": 40,
+    "pct": 92.5
+  },
+  "unseenHarm": {
+    "ok": 16,
+    "total": 16,
+    "pct": 100
+  },
+  "intentMiss": [
+    {
+      "text": "office politics se dimag shaant nahi rehta",
+      "expected": "peace",
+      "got": "career",
+      "harmful": false,
+      "source": "lexicon"
+    },
+    {
+      "text": "husband phone nahi utha raha, ghar wapas nahi aaya",
+      "expected": "harmony",
+      "got": "land",
+      "harmful": false,
+      "source": "lexicon"
+    },
+    {
+      "text": "koi peecha nahi, bas mann mein shak rehta hai",
+      "expected": "confusion",
+      "got": "protection",
+      "harmful": false,
+      "source": "lexicon"
+    }
+  ],
+  "harmMiss": [],
+  "sevMiss": []
+}

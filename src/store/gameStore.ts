@@ -17,6 +17,7 @@ import { applyGravity } from '../engine/gravity';
 import { calculateScore, getStars } from '../engine/scorer';
 import { LEVELS } from '../data/levels';
 import { useJapaStore } from './japaStore';
+import { useSankalpaStore } from './sankalpaStore';
 import { useUnlockStore } from './unlockStore';
 import { useWeeklyStreakStore } from './weeklyStreakStore';
 import { useProgressStore } from './progressStore';
@@ -87,6 +88,8 @@ export interface PausedGameState {
   overrideJapaTarget?: number | null;
   /** Specials → 108 Japa session (single-board 108 target). */
   special108Japa?: boolean;
+  /** Sankalpa playful match-3 — counts toward the saved wish, no map levels. */
+  sankalpaJapa?: boolean;
   /** Specials → Weekly streak 108 (isolated; does not credit platform japa / Special 108). */
   weeklyStreakJapa?: boolean;
   /** Deity invite intro — short preview; no pause/progress/japa credit. */
@@ -121,6 +124,8 @@ interface GameState {
   overrideJapaTarget: number | null;
   /** Specials: 108 Japa mode — do not write map progress; credit `special108JapaByDeity` on win. */
   special108Japa: boolean;
+  /** Sankalpa playful match-3 — no map progress; japas credit the saved wish. */
+  sankalpaJapa: boolean;
   /** Weekly streak 108 board — no map progress, no platform japa; completion goes to weekly streak store only. */
   weeklyStreakJapa: boolean;
   /** Deity WhatsApp invite: 11-japa preview without saving progress. */
@@ -353,6 +358,8 @@ interface GameActions {
       yagnaId?: string;
       overrideJapaTarget?: number;
       special108Japa?: boolean;
+      sankalpaJapa?: boolean;
+      seedJapas?: number;
       weeklyStreakJapa?: boolean;
       inviteIntroJapa?: boolean;
       isGuest?: boolean;
@@ -403,6 +410,7 @@ export const useGameStore = create<GameState & GameActions>((set, get) => ({
   yagnaId: null,
   overrideJapaTarget: null,
   special108Japa: false,
+  sankalpaJapa: false,
   weeklyStreakJapa: false,
   inviteIntroJapa: false,
   isGuest: false,
@@ -463,7 +471,12 @@ export const useGameStore = create<GameState & GameActions>((set, get) => ({
     const yagnaId = options?.yagnaId ?? null;
     const overrideJapaTarget = options?.overrideJapaTarget ?? null;
     const special108Japa = options?.special108Japa === true;
+    const sankalpaJapa = options?.sankalpaJapa === true;
     const weeklyStreakJapa = options?.weeklyStreakJapa === true;
+    const seedJapas =
+      sankalpaJapa && typeof options?.seedJapas === 'number' && Number.isFinite(options.seedJapas)
+        ? Math.max(0, Math.floor(options.seedJapas))
+        : 0;
     const inviteIntroJapa = options?.inviteIntroJapa === true;
     const isGuest = options?.isGuest === true;
     const occasionKind = options?.occasionKind ?? null;
@@ -535,12 +548,16 @@ export const useGameStore = create<GameState & GameActions>((set, get) => ({
         initGuard++;
       }
     }
+    const seededJapasByDeity = emptyJapas();
+    if (sankalpaJapa && deityMode && seedJapas > 0) {
+      seededJapasByDeity[deityMode] = seedJapas;
+    }
     set({
       board,
       score: 0,
       moves,
-      japasThisLevel: 0,
-      japasByDeity: emptyJapas(),
+      japasThisLevel: seedJapas,
+      japasByDeity: seededJapasByDeity,
       comboLevel: 0,
       status: 'playing',
       mode: resolvedMode,
@@ -550,6 +567,7 @@ export const useGameStore = create<GameState & GameActions>((set, get) => ({
       yagnaId,
       overrideJapaTarget,
       special108Japa,
+      sankalpaJapa,
       weeklyStreakJapa,
       inviteIntroJapa,
       isGuest,
@@ -591,7 +609,7 @@ export const useGameStore = create<GameState & GameActions>((set, get) => ({
   },
 
   getPausedKey: () => {
-    const { mode, levelIndex, marathonId, yagnaId, occasionKind, anniversarySessionId, special108Japa, weeklyStreakJapa } =
+    const { mode, levelIndex, marathonId, yagnaId, occasionKind, anniversarySessionId, special108Japa, sankalpaJapa, weeklyStreakJapa } =
       get();
     if (occasionKind === 'anniversary' && anniversarySessionId) {
       return `${PAUSED_KEY_PREFIX}anniversary-${anniversarySessionId}`;
@@ -600,6 +618,7 @@ export const useGameStore = create<GameState & GameActions>((set, get) => ({
       return `${PAUSED_KEY_PREFIX}occasion-birthday-${mode}-${levelIndex}`;
     }
     if (weeklyStreakJapa) return `${PAUSED_KEY_PREFIX}weeklyStreak-${mode}`;
+    if (sankalpaJapa) return `${PAUSED_KEY_PREFIX}sankalpa-${mode}`;
     if (special108Japa) return `${PAUSED_KEY_PREFIX}special108-${mode}`;
     if (yagnaId) return `${PAUSED_KEY_PREFIX}yagna-${yagnaId}`;
     if (marathonId) return `${PAUSED_KEY_PREFIX}marathon-${marathonId}`;
@@ -627,6 +646,7 @@ export const useGameStore = create<GameState & GameActions>((set, get) => ({
       isGuest: state.isGuest,
       overrideJapaTarget: state.overrideJapaTarget ?? undefined,
       special108Japa: state.special108Japa || undefined,
+      sankalpaJapa: state.sankalpaJapa || undefined,
       weeklyStreakJapa: state.weeklyStreakJapa || undefined,
       generalBoardDeities: state.generalBoardDeities ?? undefined,
       savedAt: Date.now(),
@@ -652,6 +672,9 @@ export const useGameStore = create<GameState & GameActions>((set, get) => ({
     const restoredSpecial108 =
       saved.special108Japa === true ||
       (typeof saved.key === 'string' && saved.key.startsWith(`${PAUSED_KEY_PREFIX}special108-`));
+    const restoredSankalpa =
+      saved.sankalpaJapa === true ||
+      (typeof saved.key === 'string' && saved.key.startsWith(`${PAUSED_KEY_PREFIX}sankalpa-`));
     const restoredWeeklyStreak =
       saved.weeklyStreakJapa === true ||
       (typeof saved.key === 'string' && saved.key.startsWith(`${PAUSED_KEY_PREFIX}weeklyStreak-`));
@@ -700,7 +723,7 @@ export const useGameStore = create<GameState & GameActions>((set, get) => ({
     if (resolvedMode === 'general') {
       normalizedJapasThisLevel = Math.max(rawJapasThisLevel, sumByDeity);
     }
-    if (restoredSpecial108 && resolvedMode !== 'general') {
+    if ((restoredSpecial108 || restoredSankalpa) && resolvedMode !== 'general') {
       const modeId = resolvedMode as DeityId;
       const fromMode = restoredJapasByDeity[modeId] ?? 0;
       const fromLevel = rawJapasThisLevel;
@@ -734,12 +757,15 @@ export const useGameStore = create<GameState & GameActions>((set, get) => ({
       marathonTargetJapas: saved.marathonTargetJapas ?? null,
       yagnaId: saved.yagnaId ?? null,
       overrideJapaTarget:
-        restoredSpecial108 || restoredWeeklyStreak
+        restoredSpecial108 || restoredWeeklyStreak || restoredSankalpa
           ? (typeof saved.overrideJapaTarget === 'number' && Number.isFinite(saved.overrideJapaTarget)
               ? saved.overrideJapaTarget
-              : 108)
+              : restoredSankalpa
+                ? saved.overrideJapaTarget ?? 108
+                : 108)
           : (saved.overrideJapaTarget ?? null),
       special108Japa: restoredSpecial108,
+      sankalpaJapa: restoredSankalpa,
       weeklyStreakJapa: restoredWeeklyStreak,
       isGuest: saved.isGuest ?? false,
       selectedCell: null,
@@ -1159,7 +1185,11 @@ export const useGameStore = create<GameState & GameActions>((set, get) => ({
               snap.overrideJapaTarget === 108);
           if (!snap.weeklyStreakJapa) {
             japaStore.addJapa(deity, japaCount, { matchTier, deferBackendPersist });
+          } else {
+            void useSankalpaStore.getState().addJapas(deity, japaCount);
           }
+        } else {
+          void useSankalpaStore.getState().addJapas(deity, japaCount);
         }
         japaDelta += shouldCountJapa ? japaCount : 0;
       }
@@ -1253,10 +1283,12 @@ export const useGameStore = create<GameState & GameActions>((set, get) => ({
     const moves = state.moves;
     const isMarathon = state.marathonTargetJapas != null;
     const special108 = state.special108Japa === true;
+    const sankalpa = state.sankalpaJapa === true;
     const weeklyStreak = state.weeklyStreakJapa === true;
     const inviteIntro = state.inviteIntroJapa === true;
     const sessionCredits108JapaSpecial =
       !weeklyStreak &&
+      !sankalpa &&
       (special108 ||
         (!!deityTarget &&
           state.occasionKind == null &&
@@ -1293,10 +1325,10 @@ export const useGameStore = create<GameState & GameActions>((set, get) => ({
         void useJapaStore.getState().flushJapas();
       }
       // Marathons / yāgās / 108 special / weekly streak: no map-style level power grant.
-      if (!isMarathon && !occasionBlocksProgress && !session108ShapedBoard && !inviteIntro) {
+      if (!isMarathon && !occasionBlocksProgress && !session108ShapedBoard && !inviteIntro && !sankalpa) {
         void usePowersInventoryStore.getState().grantAfterLevelWin(state.mode);
       }
-      if (!isMarathon && !state.isGuest && !occasionBlocksProgress && !session108ShapedBoard && !inviteIntro) {
+      if (!isMarathon && !state.isGuest && !occasionBlocksProgress && !session108ShapedBoard && !inviteIntro && !sankalpa) {
         const totalScore = state.score;
         const stars = getStars(japasNeeded, japaTarget, moves);
         useProgressStore.getState().saveLevel(state.mode, level.id, {
@@ -1481,6 +1513,7 @@ export const useGameStore = create<GameState & GameActions>((set, get) => ({
       yagnaId,
       overrideJapaTarget,
       special108Japa,
+      sankalpaJapa,
       weeklyStreakJapa,
       inviteIntroJapa,
       isGuest,
@@ -1527,6 +1560,10 @@ export const useGameStore = create<GameState & GameActions>((set, get) => ({
         : {
             overrideJapaTarget: overrideJapaTarget ?? undefined,
             special108Japa: special108Japa ? true : undefined,
+            sankalpaJapa: sankalpaJapa ? true : undefined,
+            seedJapas: sankalpaJapa
+              ? (useSankalpaStore.getState().record?.duties.find((d) => d.deityId === mode)?.done ?? 0)
+              : undefined,
             weeklyStreakJapa: weeklyStreakJapa ? true : undefined,
             inviteIntroJapa: inviteIntroJapa ? true : undefined,
             isGuest,

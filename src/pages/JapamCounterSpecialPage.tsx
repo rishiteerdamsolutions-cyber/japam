@@ -27,6 +27,7 @@ import { useManualJapaTouchLock } from '../hooks/useManualJapaTouchLock';
 import { ensureMantraPreloaded, playMantraOnce, primeAudio, stopAllMantras } from '../hooks/useSound';
 import { pulseMalaBeadTouchHaptic } from '../lib/malaHaptics';
 import { useJapaStore } from '../store/japaStore';
+import { useSankalpaStore } from '../store/sankalpaStore';
 
 const AUTO_MALA_PREF_KEY = 'japam_auto_counter_show_mala';
 
@@ -176,9 +177,11 @@ function JapamCounterSession({ mode }: { mode: JapamCounterMode }) {
       while (!cancelled && autoRunningRef.current && countRef.current < sessionCapRef.current) {
         await playMantraOnce(deityId);
         if (cancelled || !autoRunningRef.current) break;
-        const next = Math.min(countRef.current + 1, sessionCapRef.current);
+        const prev = countRef.current;
+        const next = Math.min(prev + 1, sessionCapRef.current);
         countRef.current = next;
         setCount(next);
+        if (next > prev) void useSankalpaStore.getState().addJapas(deityId, next - prev);
         if (freeLimited) addFreeCounterUsed('auto', 1);
         if (next >= sessionCapRef.current) {
           autoRunningRef.current = false;
@@ -205,8 +208,10 @@ function JapamCounterSession({ mode }: { mode: JapamCounterMode }) {
     if (freeLimited && readFreeCounterUsed('manual') >= AUTO_JAPAM_SESSION_TARGET) return;
 
     const next = Math.min(countRef.current + 1, AUTO_JAPAM_SESSION_TARGET);
+    if (next <= countRef.current) return;
     countRef.current = next;
     setCount(next);
+    void useSankalpaStore.getState().addJapas(deityId, 1);
     if (freeLimited) addFreeCounterUsed('manual', 1);
     pulseMalaBeadTouchHaptic();
     void playMantraOnce(deityId);

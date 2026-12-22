@@ -5,7 +5,7 @@ export function formatMovesForDisplay(
   occasionKind: null | 'birthday' | 'anniversary',
   moves: number,
 ): string {
-  if (occasionKind === 'birthday' || occasionKind === 'anniversary') {
+  if (occasionKind === 'birthday' || occasionKind === 'anniversary' || moves >= 999999) {
     return MOVES_INFINITY_CHAR;
   }
   return String(moves);

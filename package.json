@@ -9,6 +9,8 @@
   "scripts": {
     "postinstall": "node scripts/install-community.mjs",
     "dev": "vite",
+    "sankalpa:train": "node scripts/train-sankalpa-model.mjs && node scripts/eval-sankalpa-model.mjs",
+    "sankalpa:eval": "node scripts/eval-sankalpa-model.mjs",
     "dev:lan": "VITE_DEV_LAN=1 vite",
     "seo:seed-wave1": "node scripts/seed-wave1-seo-en.mjs",
     "seo:seed-en": "node scripts/seed-seo-en-missing.mjs",

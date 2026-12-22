@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { JAPA_COUNT_DEITY_IDS, type DeityId } from '../data/deities';
 import { loadUserJapa, saveUserJapa } from '../lib/firestore';
 import { useAuthStore } from './authStore';
+import { useSankalpaStore } from './sankalpaStore';
 
 /** Japa credits attributed by match line length (5 = five or more in a line). Only increases after this feature ships; legacy totals may exceed m3+m4+m5. */
 export type DeityJapaTier = { m3: number; m4: number; m5: number };
@@ -283,6 +284,9 @@ export const useJapaStore = create<JapaStore>((setState, getState) => ({
       japaByTier: { ...prevByTier, [deity]: nextRow },
     };
     setState({ counts: next });
+    if (count > 0) {
+      void useSankalpaStore.getState().addJapas(deity, count);
+    }
     const uid = useAuthStore.getState().user?.uid;
     if (!uid) return;
     if (opts?.deferBackendPersist) {

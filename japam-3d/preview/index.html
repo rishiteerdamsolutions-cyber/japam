@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Japam 3D preview</title>
+<style>
+:root{--ink:#2b1610;--paper:#f6ecd8;--red:#9c2430;--gold:#d99a2b;--line:#d9c39a}
+*{box-sizing:border-box}html,body{margin:0;height:100%}body{background:var(--paper);color:var(--ink);font:400 15px/1.45 system-ui,"Segoe UI",Roboto,sans-serif;display:grid;grid-template-columns:minmax(280px,360px) 1fr;height:100dvh}
+aside{overflow:auto;padding:22px 20px;border-right:1px solid var(--line);display:grid;gap:18px;align-content:start}h1{font:700 26px/1.15 "Iowan Old Style",Palatino,Georgia,serif;margin:0}h2{font-size:14px;margin:0 0 8px}p{margin:0}
+.list{display:grid;gap:4px}button,select,input{font:inherit;color:inherit}.list button{min-height:44px;text-align:left;border:0;border-radius:10px;background:transparent;padding:6px 12px;font-weight:600;cursor:pointer}.list button:hover{background:#ecdcb9}.list button[aria-pressed=true]{background:var(--red);color:#fff6e2}
+label{display:grid;gap:4px;font-size:13px;font-weight:600}select,input[type=number]{min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fffaf0;padding:6px 10px;width:100%}input[type=range]{width:100%;height:36px;accent-color:var(--red)}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.check{display:flex;gap:10px;align-items:center;min-height:40px}.check input{width:20px;height:20px;accent-color:var(--red)}
+.acts{display:flex;flex-wrap:wrap;gap:6px}.acts button{min-height:42px;border:1px solid var(--red);color:var(--red);background:transparent;border-radius:10px;padding:4px 12px;font-weight:600;cursor:pointer}
+pre{margin:0;background:#2b1610;color:#ffe3a8;border-radius:10px;padding:10px 12px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:5.500em;max-height:14em;overflow:auto}
+main{display:grid;place-items:center;background:#1d0b12;min-width:0;position:relative}#phone{position:relative;overflow:hidden;background:#000;width:min(100%,calc(100dvh * .49));height:min(100dvh,1000px)}#phone.wide{width:min(100%,1100px);height:min(100dvh,560px)}#stage{position:absolute;inset:0}
+
+@media(max-width:760px){body{display:flex;flex-direction:column;height:auto}main{order:-1;height:76dvh;position:sticky;top:0;z-index:2}#phone,#phone.wide{width:100%;height:100%}aside{border:0;overflow:visible}.list{display:flex;overflow-x:auto;margin:0 -20px;padding:0 20px}.list button{white-space:nowrap}h1,h1+p{display:none}}
+</style>
+</head>
+<body>
+<aside>
+  <div><h1>Japam 3D worlds</h1><p>Pick a world. Everything here is mock data.</p></div>
+  <div class="list" id="scenes"></div>
+  <div><h2>Try it</h2><div class="acts" id="acts"></div></div>
+  <label>Destination<select id="place"></select></label>
+  <label>Current level <output id="lv">4</output><input type="range" id="level" min="0" max="999" value="3"></label>
+  <div class="two">
+    <label>Mode<select id="mode"><option value="general">General</option></select></label>
+    <label>Quality<select id="quality"><option>auto</option><option>low</option><option>medium</option><option>high</option></select></label>
+  </div>
+  <div>
+    <label class="check"><input type="checkbox" id="pro" checked> Pro member (nothing locked from level 6)</label>
+    <label class="check"><input type="checkbox" id="calm"> Reduced motion</label>
+    <label class="check"><input type="checkbox" id="nogl"> Pretend WebGL is missing</label>
+    <label class="check"><input type="checkbox" id="wide"> Wide screen</label>
+  </div>
+  <div><h2>Events and numbers</h2><pre id="log"></pre></div>
+</aside>
+<main><div id="phone"><div id="stage"></div></div></main>
+<script type="module">
+import { Japam3D, DEITIES, EPISODES } from '../runtime/Japam3D.js';
+const $ = (id) => document.getElementById(id), S = [['hub', 'Spiritual hub'], ['levels-yatra', 'Levels Yatra'], ['pushpa', 'Pushpa Aradhana'], ['yagna', 'Marathon and Maha Yagna'], ['utsav-mandap', 'Ganesh Utsav mandap'], ['kids-city', 'Kids Ganesh Utsav city']];
+let scene = new URLSearchParams(location.search).get('scene') || 'levels-yatra', world, turn = 0, lines = [];
+// The one-file preview carries its pictures inside itself (see build-single.mjs).
+const P = globalThis.PIC ?? (typeof PIC === 'undefined' ? null : PIC), OWN = P ? { deityImageUrl: (i) => P['d/' + i] || P['d/ganesh'], murtiImageUrl: (i) => P['m/' + i] || P['m/5'] } : {};
+const level = () => +$('level').value, log = (m) => { lines = [m, ...lines].slice(0, 12); show(); }, show = () => { const s = world?.stats?.(); $('log').textContent = (s ? `${s.calls} draw calls, ${s.triangles.toLocaleString()} triangles, ${s.fps ?? '..'} fps, ${s.tier}\n` : '') + lines.join('\n'); };
+for (const [id, d] of Object.entries(DEITIES)) $('mode').append(new Option(d.name || id, id));
+for (const [id, name] of S) { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.onclick = () => { scene = id; open(); }; b.dataset.id = id; $('scenes').append(b); }
+EPISODES.forEach((e) => $('place').append(new Option(`${e.id}. ${e.name}`, e.id)));
+const progress = () => ({ currentLevelIndex: level(), completedLevelIndexes: Array.from({ length: level() }, (_, i) => i), lockedFromIndex: $('pro').checked ? undefined : 5 });
+const ACTS = {
+  hub: (w) => w.anchorNames().map((a) => [a.replace('hub.', ''), () => w.focus(a)]),
+  'levels-yatra': (w) => [['Next level', () => { $('level').value = level() + 1; sync(); }], ['Next kshetra', () => { $('level').value = Math.min(999, level() + 10); sync(); }], ['Focus current', () => w.focus('yatra.current')]],
+  pushpa: (w) => ['tulasi', 'bilva', 'lotus-pink', 'hibiscus', 'lotus-white'].map((k) => [k, () => w.api.offer?.(k, 5)]), yagna: (w) => [['Offer ahuti', () => w.api.ahuti?.()]],
+  'utsav-mandap': (w) => ['gate', 'mala', 'pdf', 'share'].map((k) => [k, () => w.api.setStep?.(k)]),
+  'kids-city': (w) => [...(P ? [] : [['Open the full kids world', () => (location.href = '/kids-world/ganesh-utsav.html?presence=' + encodeURIComponent(location.origin + '/api/kids-world/presence') + '&id=demo&n=Asha&f=Rao&c=12c46a&av=%F0%9F%91%A7#tok=preview')]]), ['Carry', () => w.api.carry?.()], ['Yatra', () => w.api.yatra?.(true)], ['Continue', () => w.api.resume?.()], ['Sky view', () => w.api.setView?.('sky')], ['Nimarjanam', () => w.api.immerse?.()]],
+};
+async function open() {
+  const my = ++turn; world?.dispose(); world = null; lines = []; document.querySelectorAll('#scenes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === scene)));
+  $('phone').classList.toggle('wide', $('wide').checked); const m = $('mode').value, t0 = performance.now();
+  const w = await Japam3D.mount($('stage'), { scene, ...(P && { poster: P['p/' + scene] }), quality: $('quality').value, mode: m, deityId: m === 'general' ? 'ganesh' : m, reducedMotion: $('calm').checked || undefined, ...OWN, forceFallback: $('nogl').checked, ...progress() });
+  if (my !== turn) return w.dispose(); world = w; window.world = w; for (const e of ['selectLevel', 'lockedLevel', 'hotspot', 'episode', 'arrived', 'stall', 'ghat', 'phase', 'offered']) w.on(e, (d) => log(`${e} ${JSON.stringify(d)}`));
+  log(w.failed ? 'poster shown, 3D not available' : `ready in ${Math.round(performance.now() - t0)} ms`); $('acts').replaceChildren(...(w.failed ? [] : ACTS[scene](w)).map(([t, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = f; return b; }));
+}
+const sync = () => { $('lv').value = level() + 1; $('place').value = Math.floor(level() / 10) + 1; world?.setProgress(progress()); };
+$('level').oninput = sync; $('place').onchange = () => { $('level').value = ($('place').value - 1) * 10; if (scene === 'levels-yatra') sync(); else { scene = 'levels-yatra'; sync(); open(); } }; for (const i of ['mode', 'quality', 'pro', 'calm', 'nogl', 'wide']) $(i).onchange = open; setInterval(show, 1000); open();
+</script>
+</body>
+</html>

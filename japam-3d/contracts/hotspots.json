@@ -1,0 +1,34 @@
+{
+  "note": "Ids sent by the `hotspot` event, and names for focus() and getAnchor(). `suggestedRoute` is only a suggestion; the app decides.",
+  "hub": {
+    "hotspots": {
+      "hub.start": { "suggestedRoute": "/game?mode=general" },
+      "hub.ista": { "suggestedRoute": "/menu" },
+      "hub.specials": { "suggestedRoute": "/specials" },
+      "hub.levels": { "suggestedRoute": "/levels" },
+      "hub.japaCount": { "suggestedRoute": "/japa" },
+      "hub.marathons": { "suggestedRoute": "/marathons" },
+      "hub.mahaYagnas": { "suggestedRoute": "/maha-yagnas" }
+    },
+    "anchors": ["hub.home", "hub.start", "hub.ista", "hub.specials", "hub.levels", "hub.japaCount", "hub.marathons", "hub.mahaYagnas"]
+  },
+  "levels-yatra": {
+    "hotspots": "Shrines send `selectLevel` or `lockedLevel`, not `hotspot`.",
+    "anchors": ["yatra.current", "yatra.level.1 to yatra.level.1000", "yatra.episode.1 to yatra.episode.100"],
+    "anchorNote": "getAnchor() knows only the shrines loaded near the camera. Level numbers here count from 1; levelIndex counts from 0."
+  },
+  "pushpa": { "hotspots": { "pushpa.murti": {} }, "anchors": ["pushpa.murti", "pushpa.plate"] },
+  "yagna": { "hotspots": { "yagna.kunda": { "note": "Only when mounted with interactive: true" } }, "anchors": ["yagna.home", "yagna.kunda", "yagna.marathons"] },
+  "utsav-mandap": {
+    "hotspots": { "utsav.kidsDoor": { "suggestedRoute": "kidsWorldHref(...)" }, "utsav.main": { "suggestedRoute": "/" }, "utsav.murti": {} },
+    "anchors": ["utsav.arrive", "utsav.gate", "utsav.mala", "utsav.pdf", "utsav.share", "utsav.kidsDoor", "utsav.main", "utsav.murti"]
+  },
+  "lobby-shankara, lobby-ramanuja, lobby-madhva": {
+    "hotspots": { "lobby.statue": {}, "lobby.philosophy": {}, "lobby.life": {} },
+    "anchors": ["lobby.home", "lobby.statue", "lobby.face", "lobby.philosophy", "lobby.life"]
+  },
+  "kids-city": {
+    "hotspots": { "kids.altar": { "note": "At home only" } },
+    "anchors": ["kids.altar", "kids.ratha", "kids.ghat", "kids.stall.water", "kids.stall.laddu", "kids.stall.juice", "kids.stall.pulihora", "kids.stall.annadanam"]
+  }
+}

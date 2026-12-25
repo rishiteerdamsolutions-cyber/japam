@@ -16,6 +16,7 @@ import { PWAUpdatePrompt } from './components/PWAUpdatePrompt'
 import { OfflineBanner } from './components/OfflineBanner'
 import { RouterChrome } from './components/RouterChrome'
 import { GlobalJapamBackdrop } from './components/layout/GlobalJapamBackdrop'
+import { Japam3DBackdrop } from './components/japam3d/Japam3DBackdrop'
 import { DeitySharePickerProvider } from './components/share/DeitySharePickerContext'
 import { SeoLandingParams } from './components/SeoLandingParams'
 import { GoogleAnalytics } from './components/GoogleAnalytics'
@@ -106,7 +107,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
     <BrowserRouter>
-      <GlobalJapamBackdrop />
+      <Japam3DBackdrop><GlobalJapamBackdrop /></Japam3DBackdrop>
       <AuthProvider>
       <DeitySharePickerProvider>
       <AuthSessionOverlay />

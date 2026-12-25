@@ -10,6 +10,56 @@ function kidsWorldDir() {
   return path.resolve(process.cwd(), 'VIRTUAL WORLD FOR KIDS');
 }
 
+function japam3dDir() {
+  return path.resolve(process.cwd(), 'japam-3d');
+}
+
+function serveJapam3d(req: IncomingMessage, res: ServerResponse, next: () => void) {
+  const raw = req.url || '';
+  const q = raw.indexOf('?');
+  const pathname = decodeURIComponent((q >= 0 ? raw.slice(0, q) : raw).split('#')[0] || '');
+  if (!pathname.startsWith('/japam-3d')) return next();
+  const rel = pathname.slice('/japam-3d'.length).replace(/^\/+/, '');
+  if (!rel) {
+    res.statusCode = 404;
+    res.end();
+    return;
+  }
+  const root = japam3dDir();
+  const dest = path.normalize(path.join(root, rel));
+  const prefix = root.endsWith(path.sep) ? root : root + path.sep;
+  if (dest !== root && !dest.startsWith(prefix)) {
+    res.statusCode = 403;
+    res.end();
+    return;
+  }
+  fs.stat(dest, (err, st) => {
+    if (err || !st.isFile()) return next();
+    const ext = path.extname(dest).toLowerCase();
+    const types: Record<string, string> = {
+      '.html': 'text/html; charset=utf-8',
+      '.js': 'text/javascript; charset=utf-8',
+      '.mjs': 'text/javascript; charset=utf-8',
+      '.json': 'application/json',
+      '.css': 'text/css; charset=utf-8',
+      '.png': 'image/png',
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.webp': 'image/webp',
+      '.svg': 'image/svg+xml',
+      '.ico': 'image/x-icon',
+      '.bin': 'application/octet-stream',
+      '.gz': 'application/gzip',
+      '.txt': 'text/plain; charset=utf-8',
+      '.md': 'text/plain; charset=utf-8',
+      '.mp3': 'audio/mpeg',
+      '.mp4': 'video/mp4',
+    };
+    res.setHeader('Content-Type', types[ext] || 'application/octet-stream');
+    fs.createReadStream(dest).pipe(res);
+  });
+}
+
 function serveKidsWorld(req: IncomingMessage, res: ServerResponse, next: () => void) {
   const raw = req.url || '';
   const q = raw.indexOf('?');
@@ -164,6 +214,10 @@ export default defineConfig(({ mode }) => {
           await copyIfPresent(path.join(publicDir, f), path.join(outDir, f));
         }
         await copyIfPresent(path.join(root, 'VIRTUAL WORLD FOR KIDS'), path.join(outDir, 'kids-world'));
+        await copyIfPresent(path.join(root, 'japam-3d', 'runtime'), path.join(outDir, 'japam-3d', 'runtime'));
+        await copyIfPresent(path.join(root, 'japam-3d', 'scenes'), path.join(outDir, 'japam-3d', 'scenes'));
+        await copyIfPresent(path.join(root, 'japam-3d', 'vendor'), path.join(outDir, 'japam-3d', 'vendor'));
+        await copyIfPresent(path.join(root, 'japam-3d', 'assets'), path.join(outDir, 'japam-3d', 'assets'));
       },
     },
     {
@@ -173,6 +227,15 @@ export default defineConfig(({ mode }) => {
       },
       configurePreviewServer(viteServer) {
         viteServer.middlewares.use(serveKidsWorld);
+      },
+    },
+    {
+      name: 'japam-3d-static',
+      configureServer(viteServer) {
+        viteServer.middlewares.use(serveJapam3d);
+      },
+      configurePreviewServer(viteServer) {
+        viteServer.middlewares.use(serveJapam3d);
       },
     },
     {
@@ -250,6 +313,7 @@ export default defineConfig(({ mode }) => {
       filename: 'sw.ts',
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,mp3}'],
+        globIgnores: ['**/japam-3d/**', '**/kids-world/**'],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024
       },
       manifest: {

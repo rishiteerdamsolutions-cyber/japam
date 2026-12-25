@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { withReturnTo } from '../lib/navigationReturn';
-import { WorldMap } from '../components/map/WorldMap';
+import { LevelsYatra } from '../components/japam3d/LevelsYatra';
 import { useUnlockStore } from '../store/unlockStore';
 import { getFirstLockedLevelIndex } from '../lib/levelGates';
 import type { GameMode } from '../types';
@@ -20,5 +20,5 @@ export function LevelsPage() {
     navigate(`/game?mode=${encodeURIComponent(mode)}&level=${levelIndex}`, { state: gameState });
   };
 
-  return <WorldMap onSelectLevel={handleSelectLevel} />;
+  return <LevelsYatra onSelectLevel={handleSelectLevel} />;
 }

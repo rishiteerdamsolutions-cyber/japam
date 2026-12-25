@@ -12,6 +12,8 @@ import { CTA } from '../../lib/ctaCopy';
 import { TWO_PLAYER_PNG_SRC } from '../../lib/twoPlayerPng';
 import { PushableButton } from '../ui/PushableButton';
 import { MenuMiniGameDemo } from '../demo/MenuMiniGameDemo';
+import { AcharyaLobby } from '../japam3d/AcharyaLobby';
+import { JAPAM_3D_ON } from '../japam3d/japam3d';
 
 interface LandingProps {
   onEnterApp: () => void;
@@ -68,14 +70,7 @@ export function Landing({
     setVideoIntent(null);
   };
 
-  return (
-    <>
-      <AnimatePresence>
-        {videoIntent && (
-          <OpeningVideoModal onClose={handleVideoClose} />
-        )}
-      </AnimatePresence>
-
+  const landingBody = (
       <div className="viewport-shell px-3 sm:px-4 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
         <div className="viewport-shell__column max-w-xl gap-[clamp(0.25rem,0.9vh,0.65rem)]">
           <header className="relative shrink-0 pt-[max(0.6rem,env(safe-area-inset-top,0px))]">
@@ -227,6 +222,17 @@ export function Landing({
           <AppFooter compact />
         </div>
       </div>
+  );
+
+  return (
+    <>
+      <AnimatePresence>
+        {videoIntent && (
+          <OpeningVideoModal onClose={handleVideoClose} />
+        )}
+      </AnimatePresence>
+
+      {JAPAM_3D_ON ? <AcharyaLobby className="relative min-h-dvh w-full">{landingBody}</AcharyaLobby> : landingBody}
     </>
   );
 }

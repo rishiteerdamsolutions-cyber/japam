@@ -190,18 +190,10 @@ export function PushpaAradhanaPage() {
       const fromX = br.left + br.width / 2 - FLYING_SIZE / 2;
       const fromY = br.top + br.height / 2 - FLYING_SIZE / 2;
 
-      const nw = img.naturalWidth;
-      const nh = img.naturalHeight;
-      let contentBottom = ir.bottom;
-      if (nw > 0 && nh > 0) {
-        const scale = Math.min(ir.width / nw, ir.height / nh);
-        contentBottom = ir.top + nh * scale;
-      }
-
       const toX = ir.left + ir.width / 2 - FLYING_SIZE / 2;
       const toY = Math.max(
         ir.top + 4,
-        contentBottom - FLYING_SIZE + FLYING_SIZE * 0.32,
+        ir.bottom - FLYING_SIZE + FLYING_SIZE * 0.32,
       );
 
       const run = () => {
@@ -441,20 +433,26 @@ export function PushpaAradhanaPage() {
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.02 }}
-                    className={`relative flex flex-col items-center rounded-2xl overflow-hidden border hover:border-amber-400/50 ${
-                      locked ? 'bg-black/30 border-white/15' : 'bg-black/40 border-white/20'
-                    }`}
+                    className="relative flex flex-col items-center gap-1.5 p-1.5 sm:p-2 rounded-2xl hover:bg-black/20"
                     onClick={() => handleDeityCardClick(d.id)}
                   >
-                    {locked ? (
-                      <AccessBadge
-                        variant="pro"
-                        label={t('pushpa.proGateCard')}
-                        className="absolute top-2 right-2 z-[2]"
+                    <div
+                      className={`relative w-full aspect-square rounded-full overflow-hidden border-2 shadow-[0_0_16px_rgba(251,191,36,0.18)] ${
+                        locked ? 'border-white/20 bg-black/30' : 'border-amber-400/55 bg-black/40'
+                      }`}
+                    >
+                      {locked ? (
+                        <AccessBadge
+                          variant="pro"
+                          label={t('pushpa.proGateCard')}
+                          className="absolute top-2 right-2 z-[2]"
+                        />
+                      ) : null}
+                      <img
+                        src={d.image}
+                        alt=""
+                        className={`w-full h-full object-cover object-[center_22%] ${locked ? 'opacity-55' : ''}`}
                       />
-                    ) : null}
-                    <div className="w-full aspect-square relative bg-black/30">
-                      <img src={d.image} alt="" className={`w-full h-full object-cover ${locked ? 'opacity-55' : ''}`} />
                     </div>
                     <span className="py-2 px-2 text-xs font-semibold text-white truncate w-full text-center">
                       {t(`deities.${d.id}`)}
@@ -539,14 +537,16 @@ export function PushpaAradhanaPage() {
             ))}
           </div>
 
-          <div className="flex-1 flex flex-col min-w-0 items-center min-h-0 relative justify-start">
-            <div className="w-full max-w-[min(100%,20rem)] flex-1 min-h-[120px] flex items-start justify-center relative">
-              <img
-                ref={deityImgRef}
-                src={deity.image}
-                alt=""
-                className="relative z-[1] w-full max-h-[min(42svh,280px)] sm:max-h-[min(44vh,300px)] object-contain object-top drop-shadow-lg"
-              />
+          <div className="flex-1 flex flex-col min-w-0 items-center min-h-0 relative justify-center">
+            <div className="w-full max-w-[min(100%,22rem)] flex-1 min-h-[120px] flex items-center justify-center relative">
+              <div className="relative z-[1] aspect-square w-[min(100%,min(52svh,340px))] sm:w-[min(100%,min(54vh,360px))] rounded-full overflow-hidden border-[3px] border-amber-300/80 bg-black/45 shadow-[0_0_28px_rgba(251,191,36,0.32)]">
+                <img
+                  ref={deityImgRef}
+                  src={deity.image}
+                  alt=""
+                  className="w-full h-full object-cover object-[center_22%] drop-shadow-lg"
+                />
+              </div>
             </div>
             <div
               className="w-full shrink-0 min-h-[clamp(1.25rem,6svh,3.5rem)] sm:min-h-[clamp(2rem,8vh,4.5rem)]"

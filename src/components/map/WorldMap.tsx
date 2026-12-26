@@ -1,9 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useProgressStore, progressKey } from '../../store/progressStore';
 import { useUnlockStore } from '../../store/unlockStore';
 import { getFirstLockedLevelIndex } from '../../lib/levelGates';
-import { useLevelsConfigStore } from '../../store/levelsConfigStore';
 import { AccessBadge } from '../ui/AccessBadge';
 import { DonateThankYouBox } from '../donation/DonateThankYouBox';
 import { MenuMatchChantHeader } from '../layout/MenuMatchChantHeader';
@@ -24,18 +23,10 @@ export function WorldMap({ onSelectLevel }: WorldMapProps) {
   const { levelProgress, getCurrentLevelIndex } = useProgressStore();
   const levelsUnlocked = useUnlockStore((s) => s.levelsUnlocked);
   const hasProAccess = levelsUnlocked === true;
-  const loadLevelsConfig = useLevelsConfigStore((s) => s.load);
-  const maxRevealedLevelIndex = useLevelsConfigStore((s) => s.maxRevealedLevelIndex);
   const currentLevelIndex = getCurrentLevelIndex(mapMode);
   const levelsTitle = mapMode === 'general' ? t('menu.levels') : `${t(`deities.${mapMode}`)} ${t('menu.levels')}`;
 
-  useEffect(() => {
-    loadLevelsConfig();
-  }, [loadLevelsConfig]);
-
-  const revealedMax = maxRevealedLevelIndex ?? 49;
-  const maxEpisodeId = Math.min(100, Math.ceil((revealedMax + 1) / 10));
-  const episodesToShow = EPISODES.filter(ep => ep.id <= maxEpisodeId);
+  const episodesToShow = EPISODES;
   const firstLock = getFirstLockedLevelIndex(mapMode);
 
   return (
@@ -79,33 +70,25 @@ export function WorldMap({ onSelectLevel }: WorldMapProps) {
             <div className="grid grid-cols-5 gap-2">
               {LEVELS.filter(l => l.episode === ep.id).map((level, i) => {
                 const idx = (ep.id - 1) * 10 + i;
-                if (idx > revealedMax) return null;
                 const progress = levelProgress[progressKey(mapMode, level.id)];
                 const isFreeBlock = idx < firstLock;
                 const canPlay =
                   idx <= currentLevelIndex && (isFreeBlock || hasProAccess);
-                // First level that requires Pro: opens paywall from map. Higher levels stay disabled until Pro.
-                const isPaywallGate =
-                  levelsUnlocked === false &&
-                  idx === firstLock &&
-                  currentLevelIndex >= firstLock;
-                const isProLockedAhead = levelsUnlocked !== true && idx >= firstLock && !isPaywallGate;
+                const isProLocked = levelsUnlocked === false && idx >= firstLock;
                 return (
                   <button
                     key={level.id}
-                    onClick={() => (canPlay || isPaywallGate) && onSelectLevel(idx, mapMode)}
-                    disabled={!canPlay && !isPaywallGate}
+                    onClick={() => (canPlay || isProLocked) && onSelectLevel(idx, mapMode)}
+                    disabled={!canPlay && !isProLocked}
                     className={`
                       aspect-square rounded-xl flex flex-col items-center justify-center
                       font-medium text-sm
-                      ${canPlay ? 'bg-amber-500/30 text-amber-200' : isPaywallGate ? 'bg-amber-500/20 text-amber-300' : 'bg-black/20 text-gray-500'}
+                      ${canPlay ? 'bg-amber-500/30 text-amber-200' : isProLocked ? 'bg-amber-500/20 text-amber-300' : 'bg-black/20 text-gray-500'}
                     `}
                     title={
-                      isPaywallGate
+                      isProLocked
                         ? t('menu.offerDakshinaToUnlock')
-                        : isProLockedAhead
-                          ? t('menu.proLockedUntilLevel6')
-                          : undefined
+                        : undefined
                     }
                   >
                     <span className="tabular-nums">{idx + 1}</span>

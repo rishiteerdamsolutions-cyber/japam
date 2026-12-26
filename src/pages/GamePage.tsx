@@ -10,7 +10,6 @@ import { setLastPausedGame } from '../lib/pausedGame';
 import { useUnlockStore } from '../store/unlockStore';
 import { useAuthStore } from '../store/authStore';
 import { useLivesStore } from '../store/livesStore';
-import { useLevelsConfigStore } from '../store/levelsConfigStore';
 import { useProfileStore } from '../store/profileStore';
 import { useProgressStore } from '../store/progressStore';
 import {
@@ -170,9 +169,6 @@ export function GamePage() {
     }
   }, [occasionKind, navigate]);
 
-  const maxRevealedLevelIndex = useLevelsConfigStore((s) => s.maxRevealedLevelIndex);
-  const loadLevelsConfig = useLevelsConfigStore((s) => s.load);
-  const revealedMax = maxRevealedLevelIndex ?? 999;
   const parsedLevel = Math.max(0, Math.min(LEVELS.length - 1, parseInt(levelParam || '0', 10) || 0));
   const anniversaryLevelFromUrl = anniversarySession
     ? Math.min(ANNIVERSARY_COUPLE_LAST_LEVEL_INDEX, parsedLevel)
@@ -198,7 +194,7 @@ export function GamePage() {
           Math.max(anniversaryLevelFromUrl, storeAnniversaryLevel >= 0 ? storeAnniversaryLevel : 0),
         ),
       )
-    : Math.max(0, Math.min(LEVELS.length - 1, revealedMax, parsedLevel));
+    : parsedLevel;
 
   const [paywallPending, setPaywallPending] = useState<{ mode: GameMode; levelIndex: number } | null>(null);
   const [resumePending, setResumePending] = useState<PausedGameState | null>(null);
@@ -320,10 +316,6 @@ export function GamePage() {
       return user.displayName ?? (user.email?.split('@')[0] ?? '');
     });
   }, [needPlayName, user]);
-
-  useEffect(() => {
-    loadLevelsConfig();
-  }, [loadLevelsConfig]);
 
   /** Block skipping ahead by URL: only the next sequential level (per saved progress) may open. */
   useEffect(() => {
@@ -518,7 +510,7 @@ export function GamePage() {
   };
 
   const handleNextLevel = (nextMode: GameMode, nextIndex: number) => {
-    const idx = Math.min(nextIndex, LEVELS.length - 1, revealedMax);
+    const idx = Math.min(nextIndex, LEVELS.length - 1);
     const nextFirstLock = getFirstLockedLevelIndex(nextMode);
     const needsPaidGate = idx >= nextFirstLock;
 

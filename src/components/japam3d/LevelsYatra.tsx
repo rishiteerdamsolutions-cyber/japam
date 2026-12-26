@@ -6,8 +6,7 @@ import { NaturalBackButton } from '../nav/NaturalBackButton';
 import { DEITIES } from '../../data/deities';
 import { LEVELS } from '../../data/levels';
 import { EPISODES } from '../../data/episodes';
-import { getFirstLockedLevelIndex } from '../../lib/levelGates';
-import { useLevelsConfigStore } from '../../store/levelsConfigStore';
+import { getFirstLockedLevelIndex, LAST_LEVEL_INDEX } from '../../lib/levelGates';
 import { progressKey, useProgressStore } from '../../store/progressStore';
 import { useUnlockStore } from '../../store/unlockStore';
 import type { GameMode } from '../../types';
@@ -25,11 +24,8 @@ export function LevelsYatra({ onSelectLevel }: Props) {
   const [world, setWorld] = useState<Japam3DWorld | null>(null);
   const { levelProgress, getCurrentLevelIndex } = useProgressStore();
   const levelsUnlocked = useUnlockStore((s) => s.levelsUnlocked);
-  const loadLevelsConfig = useLevelsConfigStore((s) => s.load);
-  const revealedMax = useLevelsConfigStore((s) => s.maxRevealedLevelIndex) ?? 49;
   const current = getCurrentLevelIndex(mode);
   const firstLock = getFirstLockedLevelIndex(mode);
-  useEffect(() => { loadLevelsConfig(); }, [loadLevelsConfig]);
 
   const progress = useMemo(() => ({
     mode,
@@ -37,20 +33,21 @@ export function LevelsYatra({ onSelectLevel }: Props) {
     currentLevelIndex: current,
     completedLevelIndexes: LEVELS.flatMap((l, i) => (levelProgress[progressKey(mode, l.id)] ? [i] : [])),
     lockedFromIndex: levelsUnlocked === true ? undefined : firstLock,
-    revealedMaxIndex: revealedMax,
-  }), [mode, current, levelProgress, levelsUnlocked, firstLock, revealedMax]);
+    revealedMaxIndex: LAST_LEVEL_INDEX,
+  }), [mode, current, levelProgress, levelsUnlocked, firstLock]);
 
-  /** Exactly the check WorldMap makes before it calls onSelectLevel. */
+  /** Host decides entry: reached levels with a plan open the game; Pro locks go to the page handler. */
   const select = useCallback((idx: number) => {
-    const canPlay = idx <= current && idx <= revealedMax && (idx < firstLock || levelsUnlocked === true);
-    const paywallGate = levelsUnlocked === false && idx === firstLock && current >= firstLock;
-    if (canPlay || paywallGate) onSelectLevel(idx, mode);
-  }, [current, revealedMax, firstLock, levelsUnlocked, onSelectLevel, mode]);
+    onSelectLevel(idx, mode);
+  }, [onSelectLevel, mode]);
 
   useEffect(() => {
     if (!world) return;
-    const off = world.on('selectLevel', (e) => select(e.levelIndex));
-    return () => { off(); };
+    const offSelect = world.on('selectLevel', (e) => select(e.levelIndex));
+    const offLocked = world.on('lockedLevel', (e) => {
+      if (e.state === 'pro' || e.state === 'pro-gate') select(e.levelIndex);
+    });
+    return () => { offSelect(); offLocked(); };
   }, [world, select]);
 
   const show = (asList: boolean) => { setList(asList); setWorld(null); try { localStorage.setItem(VIEW_KEY, asList ? 'list' : 'path'); } catch { /* private mode */ } };
@@ -67,7 +64,7 @@ export function LevelsYatra({ onSelectLevel }: Props) {
       </>
     );
   }
-  const playable = Math.min(current, revealedMax);
+  const playable = current;
   return (
     <div className="fixed inset-0 z-10 bg-[#1d0b12]">
       <JapamWorld className="h-full w-full" options={{ scene: 'levels-yatra', locale: i18n.language, fallbackList: false, text: { pro: t('menu.pro') }, episodeName: (id) => EPISODES[id - 1]?.name ?? `Sanathana ${id}` }} progress={progress} onWorld={onWorld} onUnavailable={() => setList(true)} />

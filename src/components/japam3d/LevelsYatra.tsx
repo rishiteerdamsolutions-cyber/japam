@@ -71,6 +71,7 @@ export function LevelsYatra({ onSelectLevel }: Props) {
   const [ending, setEnding] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [soundOn, setSoundOn] = useState(readSoundOn);
+  const [heardTap, setHeardTap] = useState(false);
   const { levelProgress, getCurrentLevelIndex, loaded } = useProgressStore();
   const levelsUnlocked = useUnlockStore((s) => s.levelsUnlocked);
   const current = getCurrentLevelIndex(mode);
@@ -223,7 +224,7 @@ export function LevelsYatra({ onSelectLevel }: Props) {
   }
   const playable = current;
   return (
-    <div className="fixed inset-0 z-10 bg-[#1d0b12]">
+    <div className="fixed inset-0 z-10 bg-[#1d0b12]" onPointerDown={() => setHeardTap(true)}>
       <JapamWorld
         className="h-full w-full"
         options={{
@@ -262,6 +263,10 @@ export function LevelsYatra({ onSelectLevel }: Props) {
       {notice ? (
         <p role="status" className="absolute inset-x-4 top-[38%] z-20 rounded-2xl bg-black/75 px-4 py-3 text-center text-sm font-semibold text-amber-50 shadow-lg">
           {notice}
+        </p>
+      ) : soundOn && !heardTap ? (
+        <p role="status" className="absolute inset-x-4 top-[38%] z-20 rounded-2xl bg-black/75 px-4 py-3 text-center text-sm font-semibold text-amber-50 shadow-lg">
+          {t('levels3d.tapForSound', { defaultValue: 'Tap once to hear this place' })}
         </p>
       ) : null}
       <div className="absolute inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 flex justify-center px-4">

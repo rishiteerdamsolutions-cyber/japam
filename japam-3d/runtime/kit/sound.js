@@ -80,8 +80,10 @@ export function createSound(ctx) {
   let ac = null, I = null, level = 0, rest = 1.5, idle = 0, held = false, gone = false, fallT = 0, chirp = 2, soon = false, song = null, songAt = 0; const next = new Map(), seen = new Map(), known = new Map();
   const want = () => { let s = ctx.opts.sound; if (typeof s === 'function') try { s = s(); } catch { s = false; } return s === 'bell' ? 1 : s ? 2 : 0; };
   const wake = () => { if (gone || held || !want() || navigator.userActivation && !navigator.userActivation.hasBeenActive) return false; try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); I = createInstruments(ac, ac.destination, ctx.opts.bellSounds?.length ? ctx.opts.bellSounds : undefined); I.ready(); } if (ac.state !== 'running') ac.resume().catch(() => {}); return true; } catch { gone = true; return false; } }; // a phone that refuses sound still gets the picture
+  /** iPhone lets later sounds play only after a finger has started audio once, in that same touch. */
+  const unlock = () => { if (!wake() || !ac) return; try { const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0); } catch { /* the picture still stands */ } };
   const songName = () => ctx.opts.salokyamMusic ?? (SALOKYAM.music ? new URL('../../assets/audio/' + SALOKYAM.music, import.meta.url).href : ''), makeSong = () => { song = new Audio(); song.loop = true; song.preload = 'auto'; song.src = songName(); song.volume = 0; };
-  const touch = () => { wake(); if (soon && !song && want() > 1 && songName()) { makeSong(); song.muted = true; const s = song; s.play().then(() => { s.pause(); s.currentTime = 0; s.muted = false; }).catch(() => { s.muted = false; }); } }; for (const n of ['pointerup', 'touchend', 'keydown']) window.addEventListener(n, touch, { passive: true });
+  const touch = () => { unlock(); if (soon && !song && want() > 1 && songName()) { makeSong(); song.muted = true; const s = song; s.play().then(() => { s.pause(); s.currentTime = 0; s.muted = false; }).catch(() => { s.muted = false; }); } }; for (const n of ['pointerdown', 'touchstart', 'pointerup', 'touchend', 'keydown']) window.addEventListener(n, touch, { passive: true });
   const side = (x, z) => { const e = ctx.camera.matrixWorld.elements, dx = x - e[12], dz = z - e[14], d = Math.hypot(dx, dz) || 1; return [d, (dx * e[0] + dz * e[2]) / d * 0.8]; };
   /** Is this place in the picture? Returns the distance, or 0 if not. `r`: its size in metres: a part of it is enough. */
   const inView = (x, y, z, r = 0) => { const m = ctx.camera.matrixWorldInverse.elements, p = ctx.camera.projectionMatrix.elements, X = m[0] * x + m[4] * y + m[8] * z + m[12], Y = m[1] * x + m[5] * y + m[9] * z + m[13], Z = -(m[2] * x + m[6] * y + m[10] * z + m[14]); return Z > 0.2 && Math.abs(X) - r < Z / p[0] && Math.abs(Y) - r < Z / p[5] ? Math.hypot(X, Y, Z) : 0; };
@@ -113,6 +115,6 @@ export function createSound(ctx) {
     /** The world stands still or is out of sight. */
     pause(on) { held = on; if (on) song?.pause(); if (!ac) return; if (on) ac.suspend().catch(() => {}); else if (want()) ac.resume().catch(() => {}); },
     get state() { return ac ? ac.state : 'none'; },
-    dispose() { gone = true; for (const n of ['pointerup', 'touchend', 'keydown']) window.removeEventListener(n, touch); if (song) { song.pause(); song.removeAttribute('src'); song = null; } I?.dispose(); ac?.close?.().catch(() => {}); ac = null; },
+    dispose() { gone = true; for (const n of ['pointerdown', 'touchstart', 'pointerup', 'touchend', 'keydown']) window.removeEventListener(n, touch); if (song) { song.pause(); song.removeAttribute('src'); song = null; } I?.dispose(); ac?.close?.().catch(() => {}); ac = null; },
   };
 }

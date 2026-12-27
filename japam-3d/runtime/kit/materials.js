@@ -1,4 +1,5 @@
 import * as THREE from './three.js';
+import { relight, lightKey } from './light.js';
 
 /** Draw on a canvas, get a texture. */
 export function canvasTex(w, h, draw, { repeat = false, srgb = true } = {}) {
@@ -60,6 +61,17 @@ function foliageDetail(size) {
   }, { srgb: false });
 }
 
+// Three pictures in one tiling texture: blades of grass from above, soil with grit and pebbles, and soft patches that decide where each of them shows.
+function landDetail(size) {
+  const ch = (draw) => { const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d', { willReadFrequently: true }); g.scale(size / 512, size / 512); draw(g); return g.getImageData(0, 0, size, size).data; };
+  let s = 77; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, W = 512, wrap = (x, y, R, fn) => { for (const ox of [-W, 0, W]) for (const oy of [-W, 0, W]) if (x + ox > -R && x + ox < W + R && y + oy > -R && y + oy < W + R) fn(x + ox, y + oy); };
+  const grass = ch((g) => { g.fillStyle = '#5c5c5c'; g.fillRect(0, 0, W, W); for (let i = 0; i < 9000; i++) { const x = r() * W, y = r() * W, l = 9 + r() * 17, a = -1.57 + (r() - 0.5) * 2.6, v = 60 + (i / 9000) * 95 + r() * 90 | 0; g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 1.2 + r() * 1.3; wrap(x, y, l, (px, py) => { g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + Math.cos(a) * l * 0.6, py + Math.sin(a) * l * 0.6 - 2, px + Math.cos(a) * l, py + Math.sin(a) * l + 2); g.stroke(); }); } });
+  const soil = ch((g) => { g.fillStyle = '#8c8c8c'; g.fillRect(0, 0, W, W); for (let i = 0; i < 260; i++) { const x = r() * W, y = r() * W, R = 12 + r() * 46, d = r() < 0.5; wrap(x, y, R, (px, py) => { const q = g.createRadialGradient(px, py, 0, px, py, R); q.addColorStop(0, d ? 'rgba(70,70,70,.3)' : 'rgba(205,205,205,.26)'); q.addColorStop(1, 'rgba(140,140,140,0)'); g.fillStyle = q; g.fillRect(px - R, py - R, R * 2, R * 2); }); } for (let i = 0; i < 9000; i++) { const v = r() < 0.55 ? 50 : 235; g.fillStyle = `rgba(${v},${v},${v},${0.12 + r() * 0.3})`; const z = 0.8 + r() * 2.4; g.fillRect(r() * W, r() * W, z, z); } for (let i = 0; i < 230; i++) { const x = r() * W, y = r() * W, R = 2.5 + r() * r() * 9, a = r() * 3, v = 130 + r() * 100 | 0; wrap(x, y, R + 4, (px, py) => { g.fillStyle = 'rgba(30,30,30,.5)'; g.beginPath(); g.ellipse(px + 1.6, py + 2.2, R, R * 0.74, a, 0, 7); g.fill(); g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.ellipse(px, py, R, R * 0.74, a, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.ellipse(px - R * 0.25, py - R * 0.25, R * 0.5, R * 0.32, a, 0, 7); g.fill(); }); } });
+  const N = 64, lat = Array.from({ length: N * N }, r), at = (x, y, p) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, h = y - j, u = f * f * (3 - 2 * f), w = h * h * (3 - 2 * h), L = (a, b) => lat[(((b % p) + p) % p) * N + (((a % p) + p) % p)]; return (L(i, j) * (1 - u) + L(i + 1, j) * u) * (1 - w) + (L(i, j + 1) * (1 - u) + L(i + 1, j + 1) * u) * w; };
+  const out = new Uint8Array(size * size * 4); for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const k = (y * size + x) * 4, u = x / size, v = y / size, n = at(u * 6, v * 6, 6) * 0.48 + at(u * 13 + 0.5, v * 13, 13) * 0.27 + at(u * 29, v * 29, 29) * 0.15 + at(u * 61, v * 61, 61) * 0.1; out[k] = grass[k]; out[k + 1] = soil[k]; out[k + 2] = Math.max(0, Math.min(255, (n - 0.2) * 425)); out[k + 3] = 255; }
+  const t = new THREE.DataTexture(out, size, size); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
+}
+
 function envMap(renderer) {
   // A tiny painted "temple at dusk" surrounding that gives brass and gold something to reflect.
   const s = new THREE.Scene();
@@ -77,15 +89,15 @@ function envMap(renderer) {
 }
 
 export function createMaterials(renderer, q) {
-  const uniforms = { uTime: { value: 0 } };
+  const uniforms = { uTime: { value: 0 }, uFine: { value: 1 } }; // uFine: 0 when the phone needs simpler surfaces, see Governor
   const detail = stoneDetail(), soil = groundDetail(), rt = envMap(renderer);
   // Vertex colours are stored as sqrt() to keep dark tones smooth in 8 bits; square them back here.
-  const sq = (m, extra) => {
+  const sq = (m, extra, gloss, metal) => {
     m.onBeforeCompile = (s) => {
       s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR_ALPHA\n vColor.rgb *= vColor.rgb; vColor.a = 1.0;\n#endif');
-      extra?.(s);
+      extra?.(s); if (m.isMeshLambertMaterial || m.isMeshPhongMaterial) relight(uniforms, s, gloss, metal); // only in a world that asked for it
     };
-    m.customProgramCacheKey = () => 'jp' + (extra ? extra.name : '');
+    m.customProgramCacheKey = () => 'jp' + (extra ? extra.name : '') + lightKey(uniforms) + (gloss || '');
     return m;
   };
   function sway(s) {
@@ -96,31 +108,49 @@ export function createMaterials(renderer, q) {
        float sw = clamp(position.y * .12, 0., 1.), gust = .5 + .5 * sin(uTime*.6 - wp0.x*.11 - wp0.z*.07) * sin(uTime*.23 + wp0.z*.05); // gusts travel over the land
        transformed.x += (sin(uTime*1.3 + wp0.x*.35 + wp0.z*.27) * .07 + .05) * sw * (.45 + gust);
        transformed.y += sin(uTime*1.9 + wp0.x*.9) * .03 * sw;
+       #ifdef FLIES
+         if (uv.x > 999.) { float f = uv.x - 1000., run = uTime*6.5 - uv.y*7.5 + wp0.y*2.; transformed = position; float a = f*f*(.05 + .30*gust); transformed += normal*(a*sin(run)*1.1 + f*.12*gust); transformed.y += a*.35*sin(run*.8 + 1.) - f*(.28 - .30*gust); } // a flag droops in still air, and waves that run to its tip in a gust
+       #endif
        #if defined(USE_MAP) && defined(USE_ALPHATEST)
          if (uv.x > .895 && uv.x < .905) { float hang = (uv.y - .05) * (.10 + .16*gust), t = uTime*2.7 + wp0.x*1.3 + wp0.z*1.7; transformed.x += hang * sin(t); transformed.z += hang * .7 * sin(t*.83 + 1.); } // fruit swings from its stalk
          else if (uv.x < .25 && uv.y < .5) { float tip = uv.y * 2.; tip *= tip; transformed.x += tip * (.05 + .11*gust + .04*sin(uTime*2.4 + wp0.x*1.1 + wp0.z*.8)) * (.4 + gust); } // grass bends at the tips
          else if (uv.x < .745 || uv.y > .5) { transformed += normal * sin(uTime*5.3 + wp0.x*3.1 + wp0.y*4.3 + wp0.z*2.7) * .014 * (.3 + gust) * sw; } // leaves flutter
        #endif`);
   }
+  function flutter(s) { sway(s); s.vertexShader = '#define FLIES\n' + s.vertexShader; }
   // Sun shines through leaves, so a crown is never black on its shaded side.
   // Both sides of a leaf take the light of the crown they belong to.
   function leafy(s) { sway(s); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal; float faceDirection = 1.;').replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, diffuseColor.rgb * (ambientLightColor + vec3(.35)), .34);\n#include <opaque_fragment>'); }
   function bright(s) { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, diffuseColor.rgb, .5);\n#include <opaque_fragment>'); }
   const mats = {
-    stone: sq(new THREE.MeshLambertMaterial({ vertexColors: true, map: detail })),
+    stone: sq(new THREE.MeshLambertMaterial({ vertexColors: true, map: detail }), undefined, '.34*smoothstep(.5, .95, abs(dot(normal, (viewMatrix*vec4(0., 1., 0., 0.)).xyz)))*(.45 + .55*smoothstep(.2, .7, diffuseColor.g)) + .1 + .42*uWet*smoothstep(.6, .95, abs(dot(normal, (viewMatrix*vec4(0., 1., 0., 0.)).xyz)))'), // worn smooth by many feet, most on the flat
     ground: sq(new THREE.MeshLambertMaterial({ vertexColors: true, map: soil })),
-    plain: sq(new THREE.MeshLambertMaterial({ vertexColors: true })),
+    plain: sq(new THREE.MeshLambertMaterial({ vertexColors: true }), undefined, '.12'),
     leaf: sq(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), sway),
     flower: sq(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), bright),
-    cloth: sq(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), sway),
+    cloth: sq(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), flutter, '.3'),
     glow: sq(new THREE.MeshBasicMaterial({ vertexColors: true })),
     gold: q.metal
       ? sq(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.92, roughness: 0.34, envMap: rt.texture, envMapIntensity: 1.25 }))
-      : sq(new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: 0x9a7030 })),
+      : sq(new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: 0x9a7030 }), undefined, '.55', '1.'),
   };
   /** Materials only the levels world needs, made when it asks. */
   function extend() {
     if (mats.foliage) return mats;
+    const turf = landDetail(q.name === 'low' ? 256 : 512); extra.push(turf);
+    // The land along the pilgrim road: grass and bare soil in natural patches, and a ragged, dusty border where the road begins.
+    mats.land = sq(new THREE.MeshLambertMaterial({ vertexColors: true }), function land(s) {
+      s.uniforms.turf = { value: turf }; s.vertexShader = 'varying vec3 vLand;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLand = (modelMatrix*vec4(position,1.)).xyz;');
+      s.fragmentShader = 'varying vec3 vLand; uniform sampler2D turf;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        { vec2 w = vLand.xz; vec3 base = diffuseColor.rgb; float road = abs(w.x - 6.5*sin(w.y*.0207) - 3.2*sin(w.y*.0461 + 1.3)); // the same bends as pathX
+          float n1 = texture2D(turf, w*.017).b, n2 = texture2D(turf, w*.071 + .37).b, n3 = texture2D(turf, vec2(w.y,-w.x)*.31).b;
+          vec2 a = texture2D(turf, w*.42).rg, b = texture2D(turf, mat2(.8,.6,-.6,.8)*w*.19 + .21).rg; float blades = mix(a.r, b.r, .4), grit = mix(a.g, b.g, .45);
+          float white = smoothstep(-.02, .1, base.b - base.r*.94), bare = 1. - smoothstep(.0, .75, road - 2.35 - (n2*1.3 + n3*.7 - .75)*1.25); // white: snow and cloud
+          bare = max(bare, smoothstep(.56, .74, n1*.55 + n2*.35 + n3*.1)*.8); bare = smoothstep(.3, .72, bare + (.5 - blades)*.55);
+          float l = dot(base, vec3(.3,.6,.1)); vec3 earth = mix(base, vec3(1.32,.98,.66)*l, .62)*mix(.52, 1.5, grit), green = base*mix(vec3(.9,1.03,.78), vec3(1.1,1.0,.84), n2)*mix(.42, 1.62, blades);
+          vec3 snowy = base*mix(vec3(.8,.87,.98), vec3(1.05,1.04,1.02), smoothstep(.2, .8, n2*.6 + n3*.4))*mix(.94, 1.05, a.g); snowy = mix(snowy, vec3(.92,.88,.84)*l*mix(.45, 1.15, grit), bare*smoothstep(.5, .9, n3*.6 + n2*.5)*.75);
+          diffuseColor.rgb = mix(mix(green, earth, bare), snowy, white)*mix(.66, 1., smoothstep(2.35, 2.95, road)); }`);
+    });
     const leaves = foliageDetail(q.name === 'low' ? 256 : 512); extra.push(leaves);
     mats.foliage = sq(new THREE.MeshLambertMaterial({ vertexColors: true, map: leaves, alphaTest: 0.42, side: THREE.DoubleSide }), leafy);
     return mats;

@@ -3,7 +3,7 @@
  * No React, no routing, no game rules, no network calls except its own static assets.
  */
 import * as THREE from './kit/three.js';
-import { resolveQuality, prefersReducedMotion, hasWebGL } from './quality.js';
+import { resolveQuality, prefersReducedMotion, hasWebGL, Governor } from './quality.js';
 import { showPoster, hidePoster, levelList } from './fallback.js';
 import { Labels, LABEL_CSS } from './labels.js';
 import { createMaterials } from './kit/materials.js';
@@ -67,7 +67,8 @@ class World {
       const q = resolveQuality(opts.quality);
       const renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: q.antialias, powerPreference: 'high-performance', stencil: false, preserveDrawingBuffer: !!opts.preserveDrawingBuffer });
       this.renderer = renderer; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
-      renderer.setPixelRatio(q.pixelRatio);
+      const gov = (this.gov = new Governor(q, () => { this.renderer.setPixelRatio(gov.ratio); this.ctx.uniforms.uFine.value = gov.trim ? 0 : 1; this.impl?.trim?.(gov.trim); this.resize(true); }, { full: !['low', 'medium', 'high'].includes(opts.quality) }));
+      renderer.setPixelRatio(gov.ratio);
       if (q.shadow) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; }
       const scene = (this.scene = new THREE.Scene()), camera = (this.camera = new THREE.PerspectiveCamera(55, 1, 0.3, 420));
       const m = (this.mat = createMaterials(renderer, q)), lamps = new Lamps(q.name === 'low' ? 700 : 1400), bursts = new Bursts(q.bursts);
@@ -77,6 +78,8 @@ class World {
       if (opts.labels) this.labels = new Labels(host);
       this.ctx = {
         THREE, scene, camera, renderer, opts, q, mats: m.mats, extendMats: m.extend, uniforms: m.uniforms, detail: m.detail, env: m.env, sq: m.sq, lamps, bursts, atmo, labels: this.labels, base: BASE, size: { w: 1, h: 1 },
+        /** 0 full detail, 1 lighter, 2 lightest. Changes while running, see Governor; a scene hears of it through trim(). */
+        get trim() { return gov.trim; }, wake: () => gov.wake(),
         get motion() { return opts.reducedMotion ? 0 : 1; },
         emit: (n, d) => self.emit(n, d),
         refreshShadows: () => { renderer.shadowMap.needsUpdate = true; },
@@ -102,11 +105,12 @@ class World {
       this.api = this.impl.api || {};
       this.interactive = opts.interactive ?? this.impl.interactive ?? false;
       this.canvas.style.pointerEvents = this.interactive ? 'auto' : 'none'; if (this.interactive) { this.canvas.style.touchAction = 'none'; this.bindInput(); }
-      this.t = 0; this.resize();
+      this.t = 0; m.uniforms.uFine.value = gov.trim ? 0 : 1; if (gov.trim) this.impl.trim?.(gov.trim); this.resize();
       if (renderer.compileAsync && !opts.manual) await renderer.compileAsync(scene, camera).catch(() => {});
       if (this.disposed) return this;
       this.renderFrame(0);
       if (typeof ResizeObserver !== 'undefined') { this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(host); }
+      for (const n of ['pointerdown', 'pointermove', 'wheel', 'keydown']) this.listen(window, n, () => gov.wake(), { passive: true });
       this.listen(window, 'resize', () => this.resize());
       this.listen(document, 'visibilitychange', () => (document.hidden ? this.pause('hidden') : this.resume('hidden')));
       if (document.hidden) this.pauses.add('hidden');
@@ -130,27 +134,19 @@ class World {
   }
 
   /* ------------------------------------------------ frame loop */
-  pause(why = 'user') { this.pauses.add(why); cancelAnimationFrame(this.raf); this.raf = 0; }
-  resume(why = 'user') { this.pauses.delete(why); if (!this.pauses.size && this.isReady && !this.raf && !this.failed) this.loop(); }
+  pause(why = 'user') { this.pauses.add(why); cancelAnimationFrame(this.raf); this.raf = 0; this.impl?.still?.(true); }
+  resume(why = 'user') { this.pauses.delete(why); if (!this.pauses.size) this.impl?.still?.(false); if (!this.pauses.size && this.isReady && !this.raf && !this.failed) this.loop(); }
   loop() {
     if (this.raf || this.pauses.size || this.disposed || this.failed || this.opts.manual) return;
-    this.last = performance.now(); this.slow = 0; this.acc = 0;
+    this.last = performance.now();
     const tick = (now) => {
       this.raf = requestAnimationFrame(tick);
       const raw = Math.max(0, (now - this.last) / 1000); // after a stall the first frame's timestamp can lie before `last`
       if (this.opts.reducedMotion && raw < 0.08) return; // calm mode: about 12 frames a second is plenty
-      this.last = now; this.renderFrame(Math.min(0.05, raw)); this.govern(raw);
+      if (this.impl?.busy?.()) this.gov.wake(); if (raw < this.gov.pace) return;
+      this.last = now; this.renderFrame(Math.min(0.05, raw)); if (!this.opts.reducedMotion) this.gov.frame(raw);
     };
     this.raf = requestAnimationFrame(tick);
-  }
-  /** If the phone cannot hold ~30 fps, lower the resolution in small steps. */
-  govern(raw) {
-    if (raw > 0.25 || this.opts.reducedMotion) return;
-    this.acc += raw; this.frames = (this.frames || 0) + 1;
-    if (this.acc < 2) return;
-    const avg = this.acc / this.frames; this.fps = Math.round(1 / avg); this.acc = 0; this.frames = 0;
-    const pr = this.renderer.getPixelRatio(), min = Math.min(pr, this.ctx.q.minPixelRatio);
-    if (avg > 0.036 && pr > min) { this.renderer.setPixelRatio(Math.max(min, pr * 0.85)); this.resize(true); }
   }
   renderFrame(dt) {
     if (!this.impl || this.disposed) return;
@@ -204,12 +200,12 @@ class World {
   setProgress(p = {}) {
     Object.assign(this.opts, p); if (p.completedLevelIndexes) this.opts.completed = new Set(p.completedLevelIndexes);
     if (p.currentLevelIndex !== undefined && p.episodeId === undefined) this.opts.episodeId = Math.floor(p.currentLevelIndex / 10) + 1;
-    this.list?.render(); this.impl?.setProgress?.(p); return this;
+    this.gov?.wake(); this.list?.render(); this.impl?.setProgress?.(p); return this;
   }
   setMode(mode) { return this.setProgress({ mode }); }
   setReducedMotion(v) { this.opts.reducedMotion = !!v; this.impl?.motionChanged?.(); return this; }
   /** Fly the camera to a named anchor, for example `hub.levels`. */
-  focus(name, seconds) { return Promise.resolve(this.impl?.focus?.(name, seconds) ?? false); }
+  focus(name, seconds) { this.gov?.wake(); return Promise.resolve(this.impl?.focus?.(name, seconds) ?? false); }
   /** Names usable with focus() and getAnchor(). */
   anchorNames() { return this.impl?.anchorNames?.() || []; }
   /** Where a named anchor is on screen, in CSS pixels, so HTML can be placed on it. */
@@ -219,12 +215,12 @@ class World {
     return { x, y, visible: _v.z < 1 && x >= 0 && y >= 0 && x <= w && y <= h };
   }
   /** Numbers for the README and for debugging. */
-  stats() { const i = this.renderer?.info; return i ? { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, programs: i.programs?.length ?? 0, pixelRatio: this.renderer.getPixelRatio(), fps: this.fps, tier: this.ctx.q.name } : null; }
+  stats() { const i = this.renderer?.info; return i ? { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, programs: i.programs?.length ?? 0, pixelRatio: this.renderer.getPixelRatio(), fps: this.gov.fps, tier: this.ctx.q.name, rung: this.gov.rung } : null; }
 
   release() {
     cancelAnimationFrame(this.raf); this.raf = 0; this.off.forEach((f) => f()); this.off = []; this.ro?.disconnect();
     try { this.impl?.dispose?.(); } catch (e) { console.warn(e); }
-    this.impl = null; this.labels?.dispose(); this.labels = null;
+    this.gov?.dispose(); this.impl = null; this.labels?.dispose(); this.labels = null;
     const c = this.ctx;
     if (this.scene) {
       const seen = new Set(), kill = (o) => { if (o && !seen.has(o)) { seen.add(o); o.dispose?.(); } };

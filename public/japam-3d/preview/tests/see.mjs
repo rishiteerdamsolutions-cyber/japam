@@ -1,0 +1,4 @@
+// the normal view of a level, as on a tall phone: node see.mjs port out seconds level...
+import {launch,mountJS,wait} from './cdp.mjs'; const [,,port,out,sec,...L]=process.argv; const c=await launch(+port); try{ await c.go('http://localhost:5183/japam-3d/package.json'); await c.size(390,800,1);
+await c.ev(mountJS({scene:'levels-yatra',manual:true,quality:process.env.Q||'high',mode:'general',currentLevelIndex:+L[0]-1,completedLevelIndexes:Array.from({length:1000},(_,i)=>i)}));
+for(const l of L){ await c.ev(`(()=>{world.setProgress({currentLevelIndex:${l-1},completedLevelIndexes:Array.from({length:${l-1}},(_,i)=>i),instant:true}); const R=world.renderer,re=R.render;R.render=()=>{};for(let i=0;i<${sec*30};i++)world.renderFrame(1/30);R.render=re;world.renderFrame(1/30);})()`); await wait(400); await c.ev('world.renderFrame(1/30);0'); await c.shot(out+'-'+l+'.png'); } if(c.logs.length)console.log(c.logs.slice(0,2)); } finally {c.close();}

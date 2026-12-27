@@ -2,7 +2,7 @@
 // One line per destination, in order, so the line decides the levels:
 //   name | landscape | light | landmark | building style | picture | presiding deity | flower | tree | animal | bird | skyline | four places
 // landscape: a key of KITS in kit/biomes.js        building style: a key of STYLES in kit/sacred.js
-// picture:   a deity id from data.js, or - when Japam has no picture of this deity (the shrine then shows a golden Om)
+// picture:   a deity id from data.js, or - when Japam has no picture of this deity (kit/devas.js then gives its sculpted murti)
 // places:    keys of PLACES in kit/sacred.js, met near levels 2, 3, 7 and 8 of the destination
 export const DESTINATIONS = `
 Veda Bhoomi|kshetra|morning|yagna|vedic|-|Lord Brahma|lotus|banyan|deer|swan|plains|gurukul,pond,yajna,ashram
@@ -19,10 +19,10 @@ Tapovan|alpine|snow|yagna|himal|shiva|Lord Shiva|brahmakamal|deodar|goat|monal|s
 Badri Kshetra|himalaya|morning|badri|himal|narayana|Sri Badrinath|brahmakamal|birch|goat|monal|snow|hotspring,flags,ashram,falls
 Kedar Dham|himalaya|gold|kedar|himal|shiva|Lord Shiva|brahmakamal|bhojpatra|muskdeer|monal|snow|nandi,cave,flags,glacier
 Naimisharanya|vana|forest|yagna|vedic|narayana|Lord Vishnu|lotus|peepal|deer|peacock|forest|roundkund,ashram,seats,pond
-Ayodhya Marg|ghat|gold|shikhara|north|rama|Lord Rama|lotus|ashoka|cow|sarus|river|pavilion,haveli,shrine,boats
+Ayodhya Marg|ghat|gold|ayodhya|north|rama|Lord Rama|lotus|ashoka|cow|sarus|river|pavilion,haveli,shrine,boats
 Mathura Mandal|ghat|morning|mandapa|braj|krishna|Lord Krishna|lotus|kadamba|cow|peacock|river|haveli,boats,market,shrine
-Dwaraka Dweep|samudra|gold|shikhara|raj|krishna|Lord Krishna|lotus|coconut|dolphin|seagull|sea|boats,shrine,lighthouse,pavilion
-Kashi Kshetra|ghat|dusk|shikhara|north|shiva|Lord Shiva|datura|banyan|cow|pigeon|river|boats,corridor,haveli,shrine
+Dwaraka Dweep|samudra|gold|dwarka|raj|krishna|Lord Krishna|lotus|coconut|dolphin|seagull|sea|boats,shrine,lighthouse,pavilion
+Kashi Kshetra|ghat|dusk|kashi|north|shiva|Lord Shiva|datura|banyan|cow|pigeon|river|boats,corridor,haveli,shrine
 Rameshwaram|samudra|morning|gopuram|tamil|shiva|Lord Ramanathaswamy|lotus|coconut|turtle|seagull|sea|wells,corridor,boats,corridor
 Puri Dham|samudra|gold|deula|odisha|jagannath|Lord Jagannath|champa|coconut|elephant|seagull|sea|rath,boats,rath,rath
 Haridwar Ghat|ghat|gold|deepam|north|-|Goddess Ganga|lotus|peepal|gangesdolphin|kingfisher|hills|boats,shrine,pavilion,flags
@@ -30,7 +30,7 @@ Ujjain Nagari|nagara|dusk|shikhara|north|shiva|Mahakaleshwar|datura|banyan|cow|p
 Kanchipuram|dravida|gold|gopuram|tamil|shakthi|Sri Kamakshi Amman|lotus|mango|elephant|parrot|plains|kund,corridor,pavilion,gopuram
 Srirangam|dravida|morning|gopuram|tamil|narayana|Sri Ranganathaswamy|lotus|coconut|cow|parrot|river|gopuram,corridor,garden,gopuram
 Tirupati Kshetra|dravida|gold|gopuram|tamil|narayana|Sri Govindaraja Swamy|jasmine|neem|monkey|peacock|seven|kund,market,corridor,haveli
-Sabarimala|vana|dusk|kerala|kerala|ayyappan|Lord Ayyappa|kanakambaram|teak|elephant|hornbill|green|bamboo,falls,hillsteps,pond
+Sabarimala|vana|dusk|sabari|kerala|ayyappan|Lord Ayyappa|kanakambaram|teak|elephant|hornbill|green|bamboo,falls,hillsteps,pond
 Guruvayur|kerala|morning|kerala|kerala|krishna|Sri Guruvayurappan|tulasi|coconut|elephant|peacock|green|nalukettu,kund,nalukettu,deepam
 Chidambaram|dravida|night|gopuram|tamil|shiva|Lord Nataraja|lotus|tillai|deer|peacock|plains|kund,dance,corridor,gopuram
 Madurai Meenakshi|dravida|dusk|gopuram|tamil|shakthi|Goddess Meenakshi|jasmine|kadamba|elephant|parrot|plains|market,gopuram,kund,gopuram
@@ -48,7 +48,7 @@ Nathdwara|maru|gold|haveli|raj|krishna|Sri Shrinathji|lotus|neem|cow|peacock|ara
 Pushkar|maru|morning|shikhara|raj|-|Lord Brahma|lotus|khejri|camel|peacock|aravalli|bigkund,chhatris,tents,haveli
 Nashik Kumbh|ghat|gold|trimbak|basalt|shiva|Lord Trimbakeshwar|datura|banyan|monkey|kingfisher|green|boats,shrine,falls,kund
 Prayagraj|sangam|morning|deepam|north|narayana|Triveni Sangam, Lord Vishnu|lotus|banyan|gangesdolphin|sarus|river|tents,boats,flags,tents
-Gangotri|himalaya|snow|shikhara|himal|-|Goddess Ganga|brahmakamal|birch|goat|monal|snow|glacier,falls,flags,ashram
+Gangotri|himalaya|snow|gangotri|himal|-|Goddess Ganga|brahmakamal|birch|goat|monal|snow|glacier,falls,flags,ashram
 Yamunotri|himalaya|morning|badri|himal|-|Goddess Yamuna|brahmakamal|birch|goat|monal|snow|hotspring,falls,hillsteps,flags
 Kedarnath|himalaya|snow|kedar|himal|shiva|Sri Kedarnath|brahmakamal|bhojpatra|muskdeer|monal|snow|nandi,falls,ashram,flags
 Badrinath|himalaya|gold|badri|himal|narayana|Sri Badrinarayan|brahmakamal|birch|goat|monal|snow|hotspring,village,flags,falls
@@ -109,3 +109,7 @@ Shakti Peeth|shakti|shakti|shikhara|shakta|shakthi|Adi Parashakti|lotus|bilva|li
   const [name, biome, light, landmark, style, art, deity, flower, tree, animal, bird, vista, places] = line.split('|');
   return { id: i + 1, name, biome, light, landmark, style, art: art === '-' ? null : art, deity, flower, tree, animal, bird, vista, places: places.split(',') };
 });
+
+/** Where the road leads after the hundredth destination. It has no levels and is not counted among the hundred; see runtime/kit/salokyam.js. */
+/** music: a file in assets/audio, played in Salokyam and nowhere else. Empty: no music. */
+export const SALOKYAM = { id: 101, name: 'Salokyam', music: 'beneath_the_unseen_throne.m4a', biome: 'deva', light: 'salokyam', style: 'deva', art: null, deity: '', flower: 'lotus', tree: 'kalpavriksha', bird: 'swan', vista: 'sky', places: [] };

@@ -20,7 +20,11 @@
     "terms": "Terms & Conditions",
     "refund": "Refund & Cancellation",
     "shipping": "Shipping & Delivery",
-    "apiDocs": "API Docs"
+    "apiDocs": "API Docs",
+    "chooseGuru": "Choose a guru",
+    "lobbyShankara": "Shankara",
+    "lobbyRamanuja": "Ramanuja",
+    "lobbyMadhva": "Madhva"
   },
   "videoModal": {
     "title1": "JAPAM",
@@ -1226,5 +1230,14 @@
     "restoringSignIn": "Restoring your Google sign-in…",
     "resumingSession": "Resuming your satsang…",
     "alreadyCompletedToday": "This Google account already completed today's 108 for this satsang. You can download the Digital Likhita Japa Patra and WhatsApp image below. Each account can complete once per day (up to 50 devotees per sitting)."
+  },
+  "levels3d": {
+    "path": "3D path",
+    "list": "List",
+    "play": "Play level {{n}}",
+    "soundOn": "Sound on",
+    "soundOff": "Sound off",
+    "finishFirst": "Finish level {{n}} first",
+    "laterPro": "This level needs Pro. Finish the earlier levels first"
   }
 }

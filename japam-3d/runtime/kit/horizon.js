@@ -16,25 +16,22 @@ const canopy = (a, s) => 0.5 * Math.abs(Math.sin(a * 58 + s)) + 0.35 * Math.abs(
 const dome = (a, c, w, h) => { const x = (a - c) / w; return x * x < 1 ? Math.pow(1 - x * x, 0.55) * h : 0; };
 /** Broad worn hill with a rounded top. */
 const ridge = (a, c, w, h) => { const x = Math.abs(a - c) / w; return x > 1 ? 0 : h * (1 - Math.pow(x, 1.55)); };
-/** Temple spire seen from far away. */
-const spire = (a, c, w, h) => { const x = Math.abs(a - c) / w; return x > 1 ? 0 : x > 0.5 ? h * 0.3 : h * (0.3 + 0.7 * Math.pow(1 - x / 0.5, 0.65)); };
-const spires = (r, n, h) => { const L = Array.from({ length: n }, (_, i) => [(i + 0.2 + r() * 0.6) / n * 1.7 - 0.85, 0.012 + r() * 0.012, h * (0.55 + r() * 0.6)]); return (a) => L.reduce((m, [c, w, k]) => Math.max(m, spire(a, c, w, k)), 0); };
 
 // Each vista: colour of the far, middle and near ridge, snow line (as a height, 9 = none), and the outline of each ridge.
 const V = {
-  plains: (r) => { const t = spires(r, 5, 0.06), s = r() * 9; return { c: ['#8fa0a0', '#7f955f', '#6f8a4a'], h: [(a) => 0.022 + 0.018 * soft(a, 1, s), (a) => 0.016 + 0.012 * canopy(a, s) + t(a), (a) => 0.006 + 0.014 * canopy(a, s + 2)] }; },
+  plains: (r) => { const s = r() * 9; return { c: ['#8fa0a0', '#7f955f', '#6f8a4a'], h: [(a) => 0.022 + 0.018 * soft(a, 1, s), (a) => 0.016 + 0.012 * canopy(a, s), (a) => 0.006 + 0.014 * canopy(a, s + 2)] }; },
   forest: (r) => { const s = r() * 9; return { c: ['#7fa08a', '#5f8f58', '#4a7a40'], h: [(a) => 0.07 + 0.08 * soft(a, 1.1, s), (a) => 0.045 + 0.035 * soft(a, 1.8, s + 1) + 0.012 * canopy(a, s), (a) => 0.03 + 0.03 * canopy(a, s + 3)] }; },
   hills: (r) => { const s = r() * 9; return { c: ['#8a9ab0', '#7f9478', '#6f8a52'], h: [(a) => 0.07 + 0.1 * soft(a, 1.2, s), (a) => 0.04 + 0.07 * soft(a, 1.7, s + 2), (a) => 0.012 + 0.03 * soft(a, 2.3, s + 4) + 0.006 * canopy(a, s)] }; },
   green: (r) => { const s = r() * 9; return { c: ['#7fa8a0', '#4f9060', '#3f7f40'], h: [(a) => 0.1 + 0.12 * soft(a, 1.4, s) + 0.02 * crag(a, 2, s), (a) => 0.06 + 0.08 * soft(a, 2, s + 2) + 0.006 * canopy(a, s), (a) => 0.02 + 0.035 * soft(a, 2.6, s + 4) + 0.012 * canopy(a, s)] }; },
   lowhills: (r) => { const s = r() * 9; return { c: ['#a0a898', '#8f9a68', '#7f9450'], h: [(a) => 0.03 + 0.03 * soft(a, 1, s), (a) => 0.018 + 0.05 * Math.max(dome(a, 0.16, 0.5, 0.8), dome(a, -0.5, 0.35, 0.6)) * (0.85 + 0.3 * soft(a, 6, s)), (a) => 0.006 + 0.012 * canopy(a, s)] }; },
-  river: (r) => { const t = spires(r, 7, 0.07), s = r() * 9; return { c: ['#93a4b0', '#8f8f78', '#7a8a5a'], h: [(a) => 0.02 + 0.026 * soft(a, 1.1, s), (a) => 0.014 + 0.008 * canopy(a, s) + t(a), (a) => 0.004 + 0.01 * canopy(a, s + 4)] }; },
+  river: (r) => { const s = r() * 9; return { c: ['#93a4b0', '#8f8f78', '#7a8a5a'], h: [(a) => 0.02 + 0.026 * soft(a, 1.1, s), (a) => 0.014 + 0.008 * canopy(a, s), (a) => 0.004 + 0.01 * canopy(a, s + 4)] }; },
   sea: (r) => { const s = r(); return { c: ['#8fb0b8', '#7a9aa0', '#7a9aa0'], h: [(a) => dome(a, 0.32 + s * 0.2, 0.16, 0.026) + dome(a, -0.45 - s * 0.2, 0.22, 0.02), (a) => dome(a, 0.62, 0.1, 0.014), () => -0.02] }; },
   granite: (r) => { const s = r() * 9, L = Array.from({ length: 13 }, (_, i) => [(i / 12) * 2.4 - 1.2 + (r() - 0.5) * 0.12, 0.05 + r() * 0.08, 0.035 + r() * 0.06]), M = Array.from({ length: 26 }, () => [(r() - 0.5) * 2.4, 0.02 + r() * 0.035, 0.02 + r() * 0.035]); const m = (A, a) => A.reduce((q, [c, w, h]) => Math.max(q, dome(a, c, w, h)), 0); return { c: ['#a09a98', '#a08c78', '#7f8a50'], h: [(a) => 0.03 + 0.05 * soft(a, 1.3, s), (a) => 0.02 + m(L, a) * (0.93 + 0.1 * soft(a, 8, s)), (a) => 0.012 + m(M, a) * 0.8 + 0.006 * canopy(a, s)] }; },
   seven: (r) => { const s = r() * 9, H = [0.105, 0.14, 0.12, 0.165, 0.13, 0.15, 0.11]; return { c: ['#8fa6a8', '#5f8f58', '#6f8f48'], h: [(a) => 0.05 + 0.04 * soft(a, 1.2, s), (a) => Math.max(0.045 + 0.02 * soft(a, 2, s), ...H.map((h, i) => ridge(a, (i - 3) * 0.135, 0.13, h) * (0.94 + 0.1 * crag(a, 7, i)))), (a) => 0.012 + 0.018 * soft(a, 2.4, s + 3) + 0.008 * canopy(a, s)], band: '#a85a3a' }; },
   snow: (r) => { const s = r() * 9; return { c: ['#8a9cb8', '#7288a4', '#5f7c74'], snow: [0.085, 0.12, 9], h: [(a) => 0.11 + 0.2 * crag(a, 1.9, s), (a) => 0.06 + 0.14 * crag(a, 2.7, s + 0.4), (a) => 0.02 + 0.045 * soft(a, 2.2, s) + 0.012 * tri(a * 60)] }; },
   kailash: (r) => { const s = r() * 9; return { c: ['#76808f', '#8f8894', '#a0907c'], snow: [0.1, 0.13, 9], h: [(a) => Math.max(0.07 + 0.05 * crag(a, 2, s), 0.34 * Math.pow(Math.max(0, 1 - Math.abs(a - 0.05) / 0.27), 0.82) * (1 + 0.03 * tri(a * 40))), (a) => 0.03 + 0.09 * crag(a, 2.4, s + 0.3) * (0.45 + 0.55 * clamp(Math.abs(a - 0.05) * 3.2, 0, 1)), (a) => 0.01 + 0.022 * soft(a, 1.8, s)], strata: 1 }; },
   red: (r) => { const s = r() * 9; return { c: ['#8a4a58', '#7a3038', '#5a2228'], h: [(a) => 0.08 + 0.16 * crag(a, 2.2, s), (a) => 0.045 + 0.12 * crag(a, 3.3, s + 0.6), (a) => 0.015 + 0.05 * crag(a, 4.4, s + 0.2)] }; },
-  aravalli: (r) => { const s = r() * 9; return { c: ['#b89a88', '#b0845a', '#c09a62'], h: [(a) => 0.04 + 0.055 * soft(a, 0.9, s) + 0.008 * crag(a, 7, s), (a) => 0.024 + 0.05 * soft(a, 1.3, s + 2) + 0.006 * crag(a, 9, s) + spire(a, 0.12 + 0.3 * Math.sin(s), 0.03, 0.03), (a) => 0.006 + 0.012 * soft(a, 2, s)] }; },
+  aravalli: (r) => { const s = r() * 9; return { c: ['#b89a88', '#b0845a', '#c09a62'], h: [(a) => 0.04 + 0.055 * soft(a, 0.9, s) + 0.008 * crag(a, 7, s), (a) => 0.024 + 0.05 * soft(a, 1.3, s + 2) + 0.006 * crag(a, 9, s), (a) => 0.006 + 0.012 * soft(a, 2, s)] }; },
   sky: (r) => { const s = r() * 9, puff = (a, f, q) => Math.max(...[0, 1, 2].map((i) => Math.abs(Math.sin(a * f * (1 + i * 0.63) + q + i)) * (1 - i * 0.22))); return { c: ['#f6d8e2', '#ffe8dc', '#fff6ee'], cloud: 1, h: [(a) => 0.05 + 0.1 * puff(a, 5, s) * soft(a, 1.2, s), (a) => 0.02 + 0.07 * puff(a, 8, s + 2) * soft(a, 1.7, s + 1), (a) => 0.045 * puff(a, 11, s + 4) * soft(a, 2, s)] }; },
 };
 export const VISTAS = Object.keys(V);
@@ -58,6 +55,7 @@ export function createHorizon(ctx) {
         c*=.82+.36*relief(p*1.7); c=mix(c,band,step(.001,band.r)*(l==1?1.:0.)*smoothstep(.52,.6,relief(vec2(p.x*.5,y*150.)))*.3*smoothstep(.03,.07,y));
         float s=smoothstep(line-.012,line+.02,y+(relief(p*1.4)-.5)*.09+(kind.y>.5?.03*sin(y*210.+dx*6.):0.)); c=mix(c,vec3(.95,.97,1.),s);
         c*=light; float haze=(l==0?.52:l==1?.36:.24); c=mix(c,fogC,haze); c=mix(fogC,c,smoothstep(-.012,l==0?.075:l==1?.05:.03,y));
+        vec3 vd=normalize(vec3(sin(v.x),v.y,-cos(v.x))); float sg=max(0.,dot(vd,sunD))*step(sunC.b,sunC.r); c+=sunC*(pow(sg,10.)*.2+pow(sg,60.)*.35)*(l==0?1.:.6); // the glow of the sun spills over the hills
         gl_FragColor=vec4(c*mix(1.,dim,.0),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -65,7 +63,7 @@ export function createHorizon(ctx) {
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = -99; mesh.name = 'horizon';
   let from = null, goal = null, k = 1, sec = 1;
   const write = (S) => { for (let l = 0; l < LAYERS; l++) for (let i = 0; i < cols; i++) for (let j = 0; j < ROWS; j++) top[(l * ROWS + j) * cols + i] = S.top[l * cols + i]; geo.attributes.top.needsUpdate = true; tint.forEach((c, i) => c.copy(S.tint[i])); U.snow.value.copy(S.snow); U.kind.value.copy(S.kind); band.copy(S.band); };
-  const shape = (ep) => { const d = V[ep.vista](rng(ep.id * 13 + 5)), S = { top: new Float32Array(cols * LAYERS), tint: d.c.map((c) => new THREE.Color(c)), snow: new THREE.Vector3(...(d.snow || [9, 9, 9])), kind: new THREE.Vector2(d.cloud || 0, d.strata || 0), band: new THREE.Color(d.band || 0) }; for (let l = 0; l < LAYERS; l++) for (let i = 0; i < cols; i++) S.top[l * cols + i] = d.h[l](ANG[i]); return S; };
+  const shape = (ep) => { const d = V[ep.vista](rng(ep.id * 13 + 5)), S = { top: new Float32Array(cols * LAYERS), tint: d.c.map((c) => new THREE.Color(c)), snow: new THREE.Vector3(...(d.snow || [9, 9, 9])), kind: new THREE.Vector2(d.cloud || 0, d.strata || 0), band: new THREE.Color(d.band || 0) }; for (let l = 0; l < LAYERS; l++) for (let i = 0; i < cols; i++) { const h = d.h[l](ANG[i]), k = ep.id > 100 ? Math.min(1, Math.max(0, (ANG[N] - Math.abs(ANG[i])) / 0.6)) : 1; S.top[l * cols + i] = -0.14 + (h + 0.14) * k * k * (3 - 2 * k); } /* in Salokyam one looks all round, so the hills sink into the haze at both ends */ return S; };
   let cur = null;
   return {
     mesh,

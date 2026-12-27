@@ -27,10 +27,10 @@ export function tree(b, x, y, z, r, o = {}) {
   });
 }
 /** `leaf`: feathered leaf for batches that have the leaf texture (see flora.js). */
-export function palm(b, x, y, z, r, s = 1, leaf = b.frond) {
+export function palm(b, x, y, z, r, s = 1, leaf = b.frond, up = 1) {
   b.at(x, y, z, r() * 6, s, () => {
     const lean = 0.05 + r() * 0.12; let px = 0, py = 0;
-    for (let i = 0; i < 5; i++) { b.add(cyl(0.13 - i * 0.012, 0.16 - i * 0.012, 1.15, 6), 'plain', i % 2 ? '#8a6a48' : '#7c5d3f', { x: px, y: py, rz: -lean * i }); px += Math.sin(lean * i) * 1.1; py += Math.cos(lean * i) * 1.1; }
+    for (let i = 0; i < 5; i++) { b.add(cyl(0.13 - i * 0.012, 0.16 - i * 0.012, 1.1 * up + 0.05, 6), 'plain', i % 2 ? '#8a6a48' : '#7c5d3f', { x: px, y: py, rz: -lean * i }); px += Math.sin(lean * i) * 1.1 * up; py += Math.cos(lean * i) * 1.1 * up; }
     for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283, l = 1.9 + r() * 0.5; if (leaf) for (const up of b.coarse || i % 2 ? [0] : [0, 0.55]) b.add(leaf, 'foliage', i % 2 ? '#74ac4c' : '#5c9640', { x: px, y: py + up * 0.12, z: 0, ry: a + up * 0.6, rx: -up, s: l * (up ? 0.86 : 1.06), uv: 'keep', ao: 0 }); else b.add(frond(), 'leaf', i % 2 ? '#5c9440' : '#467d36', { x: px, y: py, z: 0, ry: a, s: l, ao: 0 }); }
     // coconuts in bunches under the crown, resting against the trunk; the young ones are green
     for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, k = 0.11 + (i % 3) * 0.018; b.add(ball(1, 7, 5), leaf ? 'foliage' : 'plain', ['#8f9a3c', '#a8923a', '#7f8f3a', '#8a5f30'][i % 4], { x: px + Math.cos(a) * (0.2 + (i % 2) * 0.06), y: py - 0.3 - (i % 3) * 0.15, z: Math.sin(a) * (0.17 + (i % 2) * 0.05), sx: k, sy: k * 1.28, sz: k, rx: Math.sin(a) * 0.35, rz: -Math.cos(a) * 0.35, ao: 0.35 }); }
@@ -51,20 +51,20 @@ export function rocks(b, x, y, z, r, s = 1, color = '#8a7f78', n = 3) { for (let
 
 /** Mountain with vertex-coloured snow line. */
 export function mountain(b, x, y, z, w, h, r, o = {}) {
-  const { base = '#6f7f94', cap = '#f6f8fc', snow = 0.5 } = o, seg = 14, rings = 7, g = new THREE.ConeGeometry(1, 1, seg, rings, true), P = g.attributes.position, col = [], A = new THREE.Color(base), B = new THREE.Color(cap), c = new THREE.Color(), sd = r() * 9;
-  for (let i = 0; i < P.count; i++) {
-    const t = P.getY(i) + 0.5, a = Math.atan2(P.getZ(i), P.getX(i)), ridge = Math.abs(Math.sin(a * 2.5 + sd)) * 0.35 + Math.abs(Math.sin(a * 6 + sd * 2 + t * 5)) * 0.2;
-    const k = (1 - t) * (0.82 + ridge * 0.6); P.setX(i, Math.cos(a) * k); P.setZ(i, Math.sin(a) * k); P.setY(i, t * (1 - 0.0) + (t < 0.98 ? (ridge - 0.25) * 0.12 : 0));
-    c.lerpColors(A, B, THREE.MathUtils.smoothstep(t + (ridge - 0.25) * 0.5, snow, snow + 0.14)); if (snow > 1) c.copy(A).multiplyScalar(0.8 + ridge * 0.6); col.push(c.r, c.g, c.b);
+  const { base = '#6f7f94', cap = '#f6f8fc', snow = 0.5 } = o, seg = 44, rings = 16, pos = [], col = [], idx = [], A = new THREE.Color(base), B = new THREE.Color(cap), c = new THREE.Color(), sd = r() * 9, tri = (v) => 1 - Math.abs((v - Math.floor(v)) * 2 - 1);
+  for (let j = 0; j <= rings; j++) for (let i = 0; i <= seg; i++) {
+    const t = j / rings, a = (i / seg) * Math.PI * 2, u = a / (Math.PI * 2), warp = 0.35 * Math.sin(t * 5 + sd), spur = tri(u * 5 + sd + warp * 0.3) * 0.55 + tri(u * 11 + sd * 2 + t * 1.6) * 0.28 + tri(u * 23 + sd * 3 - t * 2.2) * 0.17; // spurs and gullies that wander as they fall
+    const out = Math.pow(1 - t, 0.82), k = out * (0.74 + spur * 0.5) + (t > 0.98 ? 0 : 0.012), yy = t * t * 0.25 + t * 0.75 + (t < 0.97 ? (spur - 0.5) * 0.2 * out * (0.4 + t) : 0); pos.push(Math.cos(a) * k + 0.1 * Math.sin(t * 4 + sd) * out, yy, Math.sin(a) * k);
+    if (snow > 1) c.copy(A).multiplyScalar(0.72 + spur * 0.5); else c.lerpColors(A, B, THREE.MathUtils.smoothstep(t + (spur - 0.5) * 0.4, snow, snow + 0.14)); col.push(c.r, c.g, c.b); if (i < seg && j < rings) { const p = j * (seg + 1) + i, q = p + seg + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); }
   }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const f = g.toNonIndexed(); f.computeVertexNormals();
-  b.add(f, 'plain', '#ffffff', { x, y, z, sx: w, sy: h, sz: w, ao: 0.1, ry: r() * 6 });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); const N1 = g.attributes.normal; for (let j = 0; j <= rings; j++) { const p = j * (seg + 1), q = p + seg; const v = new THREE.Vector3(N1.getX(p) + N1.getX(q), N1.getY(p) + N1.getY(q), N1.getZ(p) + N1.getZ(q)).normalize(); N1.setXYZ(p, v.x, v.y, v.z); N1.setXYZ(q, v.x, v.y, v.z); }
+  b.add(g, 'plain', '#ffffff', { x, y, z, sx: w, sy: h, sz: w, ao: 0.1, ry: r() * 6 });
 }
 
 export function boat(b, x, y, z, ry, s = 1, color = '#8a4a26') {
   b.at(x, y, z, ry, s, () => {
     const g = new THREE.CylinderGeometry(1, 0.55, 0.5, 12, 1, true).scale(0.62, 1, 2.1); b.add(g, 'cloth', color, { y: 0.15, ao: 0.4 });
-    b.add(bbox(0.9, 0.06, 2.6, 0.02), 'plain', C.wood, { y: 0.1 }); b.add(torus(1, 0.05, 4, 16), 'plain', C.saffron, { y: 0.4, rx: Math.PI / 2, sx: 0.62, sy: 2.1 });
+    b.add(bbox(0.66, 0.06, 2.0, 0.02), 'plain', C.wood, { y: 0.1 }); b.add(torus(1, 0.05, 4, 16), 'plain', C.saffron, { y: 0.4, rx: Math.PI / 2, sx: 0.62, sy: 2.1 });
     for (const q of [-0.7, 0.7]) for (const e of [-1, 1]) b.add(cyl(0.03, 0.03, 1, 4), 'plain', C.wood, { x: e * 0.4, y: 0.3, z: q });
     b.add(new THREE.CylinderGeometry(0.62, 0.62, 1.7, 10, 1, true, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2), 'cloth', C.saffron, { y: 0.95, ao: 0, sy: 0.55 });
   });

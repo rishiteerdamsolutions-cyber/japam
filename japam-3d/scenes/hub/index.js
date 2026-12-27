@@ -9,6 +9,9 @@ import { createDarshan } from '../../runtime/kit/murti.js';
 import { createWater } from '../../runtime/kit/atmosphere.js';
 import { canvasTex } from '../../runtime/kit/materials.js';
 import { Crowd } from '../../runtime/kit/people.js';
+import { createManners, mat, onMat } from '../../runtime/kit/gather.js';
+import { createDistance } from '../../runtime/kit/distance.js';
+import { STYLES } from '../../runtime/kit/sacred.js';
 import { Rig } from '../../runtime/rig.js';
 const { C } = T;
 
@@ -47,6 +50,7 @@ export default async function create(ctx) {
   // Marathons: deepastambha and flags
   b.at(4.8, 0, 4.4, () => F.push(T.deepastambha(b, 4.4, { rings: 5 }))); T.dhwaja(b, 6.4, 0, 3.4, 5.4, C.saffron); T.dhwaja(b, 3.6, 0, 2.6, 4.6, C.maroon);
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) F.push([T.diya(b, s * 2.25, 0.02, 11 - i * 6, 1.3)]);
+  mat(b, 4.7, 0.03, 10, 0.3);
   ctx.extendMats(); scene.add(b.build(ctx.mats)); light(ctx, F.filter(Boolean)); F.t.forEach((p) => ctx.lamps.add(p, { size: 0.6, color: 0xffb347, kind: 'bulb' }));
   for (let i = 0; i < 6; i++) ctx.lamps.add({ x: fire.x + (r() - 0.5) * 0.7, y: fire.y + r() * 0.35, z: fire.z + (r() - 0.5) * 0.7 }, { size: 1.5, kind: 'flame', color: 0xff7a1c, gain: 1.4 }); ctx.lamps.add(fire, { size: 6, color: 0xff8a30, gain: 0.8 });
   for (const s of [-1, 1]) bulbs(ctx, v3(s * 14.6, 4.6, 2), v3(s * 3.8, 7.2, -18), 1.6); ctx.lamps.add({ x: 5.4, y: 1.6, z: -4.4 }, { size: 5, color: 0xffcf6a, gain: 0.6 });
@@ -56,9 +60,13 @@ export default async function create(ctx) {
   const main = createDarshan(ctx, 2.75); main.position.set(0, 1.78, -21.3); scene.add(main); const ista = createDarshan(ctx, 1.22); ista.position.set(-5.24, 1.28, -4.48); ista.rotation.y = 0.5; scene.add(ista);
   const setArt = async () => { const [a, c] = await Promise.all([ctx.deityTex(opts.mainDeityId || 'narayana'), ctx.deityTex(opts.deityId || 'ganesh')]); a && main.userData.setTexture(a); c && ista.userData.setTexture(c); };
   await setArt();
-  const crowd = new Crowd(ctx, { man: 9, woman: 9, girl: 2, boy: 2 }); scene.add(crowd.group);
-  [['woman', -1.5, -10.5, Math.PI], ['man', -0.6, -11, Math.PI], ['man', 1.4, -10.6, Math.PI], ['woman', 0.7, -11.8, Math.PI], ['man', -5.8, -1.7, Math.PI + 0.4], ['woman', -4.6, -1.5, Math.PI + 0.4], ['girl', 3.4, -1.6, 2.6], ['woman', 4.2, -1.1, 2.6], ['man', 6, -9.6, Math.PI], ['woman', 7.6, -9.6, Math.PI]].slice(0, Math.ceil(10 * q.crowd)).forEach(([k, x, z, ry]) => crowd.add(k, { x, z, ry, mode: 'namaste' }));
-  const walkers = [['man', 0], ['woman', 7], ['boy', 13], ['woman', 20]].map(([k, o]) => [crowd.add(k, { mode: 'walk' }), o]);
+  // the country around: groves, villages and temple towers under the hills
+  const spots = [], rs = N.rng(31); for (let i = 0; i < 64; i++) { const a = (i / 64) * Math.PI * 1.5 - Math.PI * 0.25, d = 34 + (i % 4) * 11 + rs() * 8, x = Math.cos(a) * d, z = -Math.sin(a) * d - 6; if (Math.abs(x) > 19) spots.push([x, -0.05, z]); }
+  ctx.extendMats(); const land = createDistance(ctx, { id: 102, biome: 'dravida', style: 'tamil', tree: 'mango' }, { spots, S: STYLES.tamil, kit: { trees: ['coconut', 'neem'] } }); scene.add(land.mesh);
+  const crowd = new Crowd(ctx, { man: 9, woman: 9, lady: 1, gent: 1, girl: 2, boy: 2 }), manners = createManners(); scene.add(crowd.group);
+  [['woman', -1.5, -10.5, Math.PI], ['man', -0.6, -11, Math.PI], ['man', 1.4, -10.6, Math.PI], ['woman', 0.7, -11.8, Math.PI], ['man', -5.7, -0.9, Math.PI + 0.35], ['woman', -4.5, -1.2, Math.PI + 0.4], ['girl', 3.4, -1.6, 2.6], ['woman', 4.2, -1.1, 2.6], ['man', 6, -9.6, Math.PI], ['woman', 7.6, -9.6, Math.PI]].slice(0, Math.ceil(10 * q.crowd)).map(([k, x, z, ry]) => crowd.add(k, { x, z, ry, mode: 'namaste' })).forEach((p, i) => manners.add(p, i % 3 === 0 ? [['offer', 6], ['namaste', 9], ['idle', 3]] : [['namaste', 10 + i], ['idle', 3.5]]));
+  if (q.crowd > 0.5) { manners.talk([crowd.add('woman', { x: -3.3, z: -7.9, ry: Math.PI / 2 }), crowd.add('man', { x: -2.4, z: -7.8, ry: -Math.PI / 2 })]); manners.talk(['lady', 'man', 'woman', 'gent'].map((k, n) => crowd.add(k, { ...onMat(n, 4.7, 0.03, 10, 0.3), mode: 'seated' })), 6.3); }
+  const walkers = [['man', 0], ['woman', 7], ['gent', 13], ['woman', 20]].map(([k, o]) => [crowd.add(k, { mode: 'walk' }), o]), child = crowd.add('boy', { mode: 'lead', blend: 1, s: 0.68 });
   const A = {
     'hub.home': { pos: [0, 6.4, 23.5], look: [0, 3.5, -8] }, 'hub.start': { pos: [0, 3.6, -8.5], look: [0, 3.9, -21] }, 'hub.ista': { pos: [-1.6, 2.6, 2.6], look: [-5.2, 1.9, -4.4] }, 'hub.specials': { pos: [2, 3.2, 2.6], look: [5.4, 0.9, -4.4] },
     'hub.levels': { pos: [-3, 2.6, -3.5], look: [-7.2, 2.4, -13.5] }, 'hub.japaCount': { pos: [-1.6, 3.2, 12.4], look: [-4.9, 1.8, 4.6] }, 'hub.marathons': { pos: [1.4, 3.2, 13], look: [4.8, 2.7, 4.4] }, 'hub.mahaYagnas': { pos: [3.4, 3, -4], look: [7, 1.9, -13] },
@@ -68,9 +76,9 @@ export default async function create(ctx) {
   let pt = 0;
   return placeScene(ctx, rig, S, {
     update(dt, t) {
-      rig.update(dt, t); for (const [p, o] of walkers) { const s = ((t * 0.75 * ctx.motion + o * 1.3) % 34) / 34; p.x = (o % 2 ? 1 : -1) * 1.1; p.z = 17 - s * 27; p.y = 0.08; p.ry = Math.PI; p.mode = ctx.motion ? 'walk' : 'namaste'; crowd.put(p); }
+      rig.update(dt, t); for (const [p, o] of walkers) { const s = ((t * 0.75 * ctx.motion + o * 1.3) % 34) / 34; p.x = (o % 2 ? 1 : -1) * 0.8; p.z = 17 - s * 27; p.y = 0.08; p.ry = Math.PI; p.mode = ctx.motion ? 'walk' : 'idle'; if (o === 7) { const on = ctx.motion ? 'lead' : 'idle'; p.mode = on; p.blend = 0.7; Object.assign(child, { x: p.x - 0.47 * p.s, y: p.y, z: p.z - 0.03, ry: p.ry, mode: on, blend: -1 }); crowd.put(child); } crowd.put(p); } manners.update(crowd, ctx.motion ? dt : 0, t);
       pl.intensity = 60 + Math.sin(t * 6) * 4 * ctx.motion; pt += dt; if (ctx.motion && pt > 0.5) { pt = 0; ctx.bursts.emit(v3((Math.random() - 0.5) * 16, 9, -8 + Math.random() * 14), { count: 2, up: 0, spread: 0.6, grav: 0.35, drag: 0.5, life: 7, colors: [0xff9d1c, 0xffd75a, 0xff8fb0], size: 0.2 }); }
     },
-    setProgress(p) { if (p.deityId || p.mainDeityId) setArt(); }, dispose() { crowd.dispose(); },
+    setProgress(p) { if (p.deityId || p.mainDeityId) setArt(); }, dispose() { land.dispose(); crowd.dispose(); },
   });
 }

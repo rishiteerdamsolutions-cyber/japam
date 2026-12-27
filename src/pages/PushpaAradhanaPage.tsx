@@ -10,6 +10,7 @@ import {
   type ShodashopacharaStep,
 } from '../data/shodashopachara';
 import { PUSHPA_OFFERINGS, type PushpaOffering, type PushpaOfferingId } from '../data/pushpaOfferings';
+import { offerPushpaFlowers } from '../components/japam3d/japam3dWorld';
 import { primeAudio, playMatchSfxSelection, playPushpaUpacharaPlaceholder } from '../hooks/useSound';
 import { useJapaStore } from '../store/japaStore';
 import { useAuthStore } from '../store/authStore';
@@ -100,6 +101,7 @@ export function PushpaAradhanaPage() {
   const deityImgRef = useRef<HTMLImageElement | null>(null);
 
   const [flight, setFlight] = useState<Flight | null>(null);
+  const offeringKindRef = useRef<PushpaOfferingId | null>(null);
   const flightKeyRef = useRef(0);
   const inFlightRef = useRef(false);
   const completionHandledRef = useRef(false);
@@ -200,6 +202,7 @@ export function PushpaAradhanaPage() {
         inFlightRef.current = true;
         completionHandledRef.current = false;
         flightKeyRef.current += 1;
+        offeringKindRef.current = o.id;
         setFlight({
           key: flightKeyRef.current,
           offeringId: o.id,
@@ -221,6 +224,7 @@ export function PushpaAradhanaPage() {
     if (deityId) {
       playMatchSfxSelection({ deity: deityId, tier: 3 });
       setFlowersOffered(addPushpaOffered(1));
+      if (offeringKindRef.current) offerPushpaFlowers(offeringKindRef.current, 1);
     }
   }, [deityId]);
 

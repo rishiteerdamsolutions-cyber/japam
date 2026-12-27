@@ -28,6 +28,7 @@ export function SankalpaJapaPage() {
   const pendingRef = useRef(0);
   const flushTimer = useRef<number | null>(null);
   const [session, setSession] = useState(0);
+  const [pending, setPending] = useState(0);
 
   useManualJapaTouchLock(Boolean(duty && duty.done < duty.target));
 
@@ -57,6 +58,7 @@ export function SankalpaJapaPage() {
     const n = pendingRef.current;
     if (!deityId || n <= 0) return;
     pendingRef.current = 0;
+    setPending(0);
     useJapaStore.getState().addJapa(deityId, n);
     await useSankalpaStore.getState().flush();
   }, [deityId]);
@@ -65,6 +67,7 @@ export function SankalpaJapaPage() {
     if (!duty || !deityId) return;
     if (duty.done + pendingRef.current >= duty.target) return;
     pendingRef.current += 1;
+    setPending(pendingRef.current);
     setSession((s) => s + 1);
     pulseMalaBeadTouchHaptic();
     void playMantraOnce(deityId);
@@ -99,7 +102,7 @@ export function SankalpaJapaPage() {
   }
 
   const deity = getDeity(deityId);
-  const shownDone = Math.min(duty.target, duty.done + pendingRef.current);
+  const shownDone = Math.min(duty.target, duty.done + pending);
   const progress = sankalpaProgress(
     record.duties.map((d) => (d.deityId === deityId ? { ...d, done: shownDone } : d)),
   );

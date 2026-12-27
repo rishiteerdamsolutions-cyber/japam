@@ -72,3 +72,12 @@ button {
 .heading-on-bg {
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.95), 0 0 24px rgba(0, 0, 0, 0.6);
 }
+
+/* Keep page words readable over the live 3D scene, without darkening the scene itself. */
+html.japam-3d-scene p,
+html.japam-3d-scene h1,
+html.japam-3d-scene h2,
+html.japam-3d-scene label,
+html.japam-3d-scene span {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.88), 0 0 14px rgba(0, 0, 0, 0.45);
+}

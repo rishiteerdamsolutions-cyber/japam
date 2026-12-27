@@ -1,0 +1,3 @@
+beneath_the_unseen_throne.m4a: supplied by the owner of the project on 2026-12-27. Plays in Salokyam only (SALOKYAM.music in runtime/destinations.js).
+The kids world plays the songs already in your 'VIRTUAL WORLD FOR KIDS' folder.
+temple-bell-1.m4a: one stroke from "freesound_community-indian-temple-bell-68150.mp3"; temple-bell-2.m4a and temple-bell-3.m4a: the two strokes of "kalsstockmedia-temple-bells-277268.mp3". Both supplied by the owner of the project on 2026-12-27 (the names are those of Pixabay). Cut to single strokes, deep street rumble taken out. They ring at the shrines and when a level is finished (BELLS in runtime/kit/sound.js).

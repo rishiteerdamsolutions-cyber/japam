@@ -34,6 +34,6 @@ These need small edits inside your own pages:
 
 - **Landing page.** Wrap your landing content in `<AcharyaLobby>`, see the README. Choose the hall with `VITE_JAPAM_LOBBY`.
 - **Hub taps.** The menu shows the hub as a backdrop only. For tappable places, mount `hub` with `interactive: true` and map `hotspot` ids to your routes (see `contracts/hotspots.json`).
-- **Flowers, ahuti.** Call `offer(kind, count)` or `ahuti()` where the page already counts.
+- **Flowers.** Call `offer(kind, count)` where the page already counts. The yagna needs no call: people pour the ghee by themselves.
 - **Utsav steps.** Call `world.api.setStep('gate' | 'mala' | 'pdf' | 'share')` when `GaneshotsavPage` changes step.
 - **Translations.** `LevelsYatra` uses the keys `levels3d.path`, `levels3d.list` and `levels3d.play`, with English defaults. Kids page text is English, with Telugu stall names.

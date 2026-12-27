@@ -11,7 +11,7 @@ function kidsWorldDir() {
 }
 
 function japam3dDir() {
-  return path.resolve(process.cwd(), 'japam-3d');
+  return path.resolve(process.cwd(), 'public/japam-3d');
 }
 
 function serveJapam3d(req: IncomingMessage, res: ServerResponse, next: () => void) {
@@ -131,7 +131,7 @@ export default defineConfig(({ mode }) => {
         const outDir = path.join(root, 'dist');
 
         // Copy only what's referenced by the app at runtime.
-        const copyDirs = ['images', 'sounds', 'locales', 'videos', 'weapons', 'asura', 'content', 'models'];
+        const copyDirs = ['images', 'sounds', 'locales', 'videos', 'weapons', 'asura', 'content', 'models', 'japam-3d'];
         const copyFiles = [
           'vite.svg',
           'openapi.json',
@@ -214,10 +214,7 @@ export default defineConfig(({ mode }) => {
           await copyIfPresent(path.join(publicDir, f), path.join(outDir, f));
         }
         await copyIfPresent(path.join(root, 'VIRTUAL WORLD FOR KIDS'), path.join(outDir, 'kids-world'));
-        await copyIfPresent(path.join(root, 'japam-3d', 'runtime'), path.join(outDir, 'japam-3d', 'runtime'));
-        await copyIfPresent(path.join(root, 'japam-3d', 'scenes'), path.join(outDir, 'japam-3d', 'scenes'));
-        await copyIfPresent(path.join(root, 'japam-3d', 'vendor'), path.join(outDir, 'japam-3d', 'vendor'));
-        await copyIfPresent(path.join(root, 'japam-3d', 'assets'), path.join(outDir, 'japam-3d', 'assets'));
+        await copyIfPresent(path.join(publicDir, 'japam-3d'), path.join(outDir, 'japam-3d'));
       },
     },
     {

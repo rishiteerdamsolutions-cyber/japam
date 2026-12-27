@@ -62,9 +62,9 @@ export function nameplate(w, h, small, name, res = 1024) {
     g.beginPath(); g.moveTo(m + q, m); g.lineTo(W - m - q, m); g.arc(W - m, m, q, PI, PI / 2, true); g.lineTo(W - m, H - m - q); g.arc(W - m, H - m, q, -PI / 2, PI, true); g.lineTo(m + q, H - m); g.arc(m, H - m, q, 0, -PI / 2, true); g.lineTo(m, m + q); g.arc(m, m, q, PI / 2, 0, true); g.closePath(); g.stroke();
     g.textAlign = 'center'; g.textBaseline = 'middle';
     const fit = (t, px, max, wt) => { g.font = `${wt} ${px}px ${SERIF}`; const k = Math.min(1, max / g.measureText(t).width); if (k < 1) g.font = `${wt} ${px * k}px ${SERIF}`; return g.measureText(t).width; };
-    const sw = fit(small, H * 0.2, W * 0.6, 600), sy = H * 0.28; g.fillStyle = '#ffd88a'; g.fillText(small, W / 2, sy);
-    for (const e of [-1, 1]) { const x0 = W / 2 + e * (sw / 2 + H * 0.14), x1 = x0 + e * H * 0.7, lg = g.createLinearGradient(x0, 0, x1, 0); lg.addColorStop(0, '#f2bd4b'); lg.addColorStop(1, '#f2bd4b00'); g.fillStyle = lg; g.fillRect(Math.min(x0, x1), sy - H * 0.008, H * 0.7, H * 0.016); g.save(); g.translate(x0, sy); g.rotate(PI / 4); g.fillStyle = '#f2bd4b'; g.fillRect(-H * 0.022, -H * 0.022, H * 0.044, H * 0.044); g.restore(); }
-    fit(name, H * 0.44, W * 0.88, 700); const y = H * 0.63, gd = g.createLinearGradient(0, H * 0.42, 0, H * 0.84); gd.addColorStop(0, '#fff3c4'); gd.addColorStop(0.5, '#ffd263'); gd.addColorStop(1, '#e79f2c');
+    if (small) { const sw = fit(small, H * 0.2, W * 0.6, 600), sy = H * 0.28; g.fillStyle = '#ffd88a'; g.fillText(small, W / 2, sy);
+    for (const e of [-1, 1]) { const x0 = W / 2 + e * (sw / 2 + H * 0.14), x1 = x0 + e * H * 0.7, lg = g.createLinearGradient(x0, 0, x1, 0); lg.addColorStop(0, '#f2bd4b'); lg.addColorStop(1, '#f2bd4b00'); g.fillStyle = lg; g.fillRect(Math.min(x0, x1), sy - H * 0.008, H * 0.7, H * 0.016); g.save(); g.translate(x0, sy); g.rotate(PI / 4); g.fillStyle = '#f2bd4b'; g.fillRect(-H * 0.022, -H * 0.022, H * 0.044, H * 0.044); g.restore(); } }
+    fit(name, H * (small ? 0.44 : 0.56), W * (small ? 0.88 : 0.9), 700); const y = H * (small ? 0.63 : 0.52), gd = g.createLinearGradient(0, H * 0.42, 0, H * 0.84); gd.addColorStop(0, '#fff3c4'); gd.addColorStop(0.5, '#ffd263'); gd.addColorStop(1, '#e79f2c');
     g.fillStyle = '#26040c'; g.fillText(name, W / 2, y + H * 0.022); g.fillStyle = gd; g.fillText(name, W / 2, y);
   });
   map.anisotropy = 8;
@@ -72,6 +72,9 @@ export function nameplate(w, h, small, name, res = 1024) {
   mesh.userData.dispose = () => { map.dispose(); mesh.geometry.dispose(); mesh.material.dispose(); };
   return mesh;
 }
+
+/** A name on a carved board that is part of a building: the frame goes into batch `b`, the lettering into `scene`. x, y, z, ry in the space of the batch as it stands now. */
+export function signboard(b, scene, x, y, z, ry, w, h, name) { board(b, x, y, z, w, h); const m = nameplate(w, h, '', name, 512), p = b.point(x, y, z + 0.015); m.position.set(p.x, p.y, p.z); m.rotation.y = ry; scene.add(m); return m; }
 
 let flag = null, hem = null;
 const pennant = (w, h) => { const p = [], u = [], id = [], n = 8; for (let j = 0; j <= n; j++) for (const e of [-1, 0, 1]) { const v = j / n; p.push(e * w / 2, -v * (h - (e ? w * 0.42 : 0)), 0); u.push(e / 2 + 0.5, 1 - v); } for (let j = 0; j < n; j++) for (let i = 0; i < 2; i++) { const a = j * 3 + i; id.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(id); g.computeVertexNormals(); return g; };

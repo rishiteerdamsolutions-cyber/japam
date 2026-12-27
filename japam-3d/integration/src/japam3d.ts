@@ -23,7 +23,7 @@ export interface Japam3DOptions extends Japam3DProgress {
   poster?: string;
   fallbackList?: boolean;
   stars?: Record<number, number>;
-  text?: { start?: string; pro?: string; next?: string; name?: string; title?: string; gloss?: string; era?: string; birthplace?: string; concept?: string; path?: string; pathGloss?: string; words?: { concept?: string; era?: string; birthplace?: string; philosophy?: string; path?: string } };
+  text?: { start?: string; pro?: string; next?: string; salokyam?: string; skip?: string; name?: string; title?: string; gloss?: string; era?: string; birthplace?: string; concept?: string; path?: string; pathGloss?: string; words?: { concept?: string; era?: string; birthplace?: string; philosophy?: string; path?: string } };
   /** Lobbies only: false skips the opening camera flight. */
   intro?: boolean;
   /** Lobbies only: first view, such as 'lobby.face'. */
@@ -31,6 +31,11 @@ export interface Japam3DOptions extends Japam3DProgress {
   variant?: string;
   step?: string;
   murti?: number;
+  /** Levels: the full sound of the place; 'bell' = only the bell of a finished level. Silent when left out. */
+  sound?: boolean | 'bell' | (() => boolean | 'bell');
+  /** Levels: start with the ending (Salokyam, the Divya Vimanas, APAVARGA). Only when level 1000 is completed. */
+  ending?: boolean;
+  statueUrl?: (name: string, lite: boolean) => string | undefined;
   signal?: AbortSignal;
 }
 export interface Japam3DEvents {
@@ -39,6 +44,10 @@ export interface Japam3DEvents {
   selectLevel: { levelIndex: number; mode: string; state: Japam3DLevelState; proGated?: boolean };
   lockedLevel: { levelIndex: number; mode: string; state: Japam3DLevelState };
   hotspot: { id: string };
+  /** A level was just finished and its bells swing. */
+  bell: { levelIndex: number };
+  /** The ending after level 1000. Hide your own buttons from `start` until `closed`. */
+  ending: { levelIndex: number; phase: 'start' | 'aboard' | 'rising' | 'apavarga' | 'closed' };
 }
 export interface Japam3DWorld {
   readonly failed: boolean;

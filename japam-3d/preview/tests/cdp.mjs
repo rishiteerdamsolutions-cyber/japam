@@ -1,0 +1,13 @@
+import { spawn } from 'node:child_process'; import fs from 'node:fs';
+export async function launch(port=9333){
+  const p=spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless=new','--remote-debugging-port='+port,'--user-data-dir='+process.env.S+'/chrome-'+port,'--no-first-run','--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist','--hide-scrollbars','about:blank'],{stdio:'ignore'});
+  let l; for(let i=0;i<60;i++){ try{ l=await (await fetch(`http://127.0.0.1:${port}/json`)).json(); if(l.some(x=>x.type==='page'))break;}catch{} await new Promise(r=>setTimeout(r,200)); }
+  const ws=new WebSocket(l.find(x=>x.type==='page').webSocketDebuggerUrl); await new Promise(r=>ws.onopen=r);
+  let id=0; const w=new Map(), logs=[]; ws.onmessage=(m)=>{ const d=JSON.parse(m.data); if(d.id){ const [a,b]=w.get(d.id); w.delete(d.id); d.error?b(new Error(JSON.stringify(d.error))):a(d.result);} else if(d.method==='Runtime.exceptionThrown') logs.push('EXC '+(d.params.exceptionDetails.exception?.description||d.params.exceptionDetails.text)); else if(d.method==='Runtime.consoleAPICalled'&&['error','warning'].includes(d.params.type)) logs.push(d.params.type+' '+d.params.args.map(a=>a.value||a.description).join(' ')); };
+  const send=(method,params={})=>new Promise((a,b)=>{ w.set(++id,[a,b]); ws.send(JSON.stringify({id,method,params})); });
+  await send('Page.enable'); await send('Runtime.enable');
+  const ev=async(e)=>{ const r=await send('Runtime.evaluate',{expression:e,awaitPromise:true,returnByValue:true}); if(r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text); return r.result.value; };
+  return { send, ev, logs, size:(width,height,dpr=1)=>send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:dpr,mobile:false}), go:async(u)=>{ await send('Page.navigate',{url:u}); await new Promise(r=>setTimeout(r,700)); }, shot:async(f)=>{ const r=await send('Page.captureScreenshot',{format:'png'}); fs.writeFileSync(f,Buffer.from(r.data,'base64')); }, close:()=>{ws.close();p.kill();} };
+}
+export const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+export const mountJS=(o)=>`(async()=>{ window.world?.dispose(); document.documentElement.style.height='100%'; document.body.style.cssText='margin:0;height:100%;background:#000'; document.body.innerHTML='<div id=st style="position:absolute;inset:0"></div>'; const {Japam3D}=await import('/japam-3d/runtime/Japam3D.js'); window.world=await Japam3D.mount(document.getElementById('st'),${JSON.stringify(o)}); await new Promise(r=>setTimeout(r,900)); return {failed:world.failed,err:String(world.lastError?.stack||''),stats:world.stats()}; })()`;

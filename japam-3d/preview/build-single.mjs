@@ -35,10 +35,14 @@ mods.set('main', ''); mods.set('main', convert(m[1].trim(), path.join(ROOT, 'pre
 const names = [...fs.readFileSync(path.join(ROOT, 'runtime/Japam3D.js'), 'utf8').matchAll(/import\('\.\.\/scenes\/([\w-]+)\//g)].length, PIC = {};
 const pics = (key, dir, ok = () => true) => { for (const f of fs.readdirSync(path.join(ROOT, 'assets', dir)).sort()) if (f.endsWith('.webp') && ok(f)) PIC[`${key}/${f.slice(0, -5)}`] = 'data:image/webp;base64,' + fs.readFileSync(path.join(ROOT, 'assets', dir, f)).toString('base64'); };
 const used = html;
-if (LOBBIES) { pics('p', 'posters', (f) => f.startsWith('lobby-')); for (const f of fs.readdirSync(path.join(ROOT, 'assets/models')).sort()) if (f.endsWith('.bin.gz')) PIC['s/' + f.slice(7, -7)] = 'data:application/octet-stream;base64,' + fs.readFileSync(path.join(ROOT, 'assets/models', f)).toString('base64'); }
-else pics('p', 'posters', (f) => used.includes(`'${f.slice(0, -5)}'`)); if (!LOBBIES) { pics('d', 'textures/deities'); pics('m', 'textures/murtis', (f) => /^\d+\.webp$/.test(f)); }
+const statues = (re) => { for (const f of fs.readdirSync(path.join(ROOT, 'assets/models')).sort()) if (re.test(f)) PIC['s/' + f.slice(7, -7)] = 'data:application/octet-stream;base64,' + fs.readFileSync(path.join(ROOT, 'assets/models', f)).toString('base64'); };
+if (LOBBIES) { pics('p', 'posters', (f) => f.startsWith('lobby-')); statues(/^statue-(shankara|ramanuja|madhva)(-lite)?\.bin\.gz$/); }
+else statues(/^statue-(?!shankara|ramanuja|madhva)[a-z]+\.bin\.gz$/); // the murtis; their light copies are left out to keep this file small
+if (!LOBBIES) pics('p', 'posters', (f) => used.includes(`'${f.slice(0, -5)}'`)); if (!LOBBIES) { pics('d', 'textures/deities'); pics('m', 'textures/murtis', (f) => /^\d+\.webp$/.test(f)); }
 const boot = `const __defs={},__made={},__live=(o,g)=>{for(const k in g)Object.defineProperty(o,k,{get:g[k],enumerable:true,configurable:true})},__star=(o,f)=>{for(const k of Object.keys(f))if(k!=='default'&&!(k in o))Object.defineProperty(o,k,{get:()=>f[k],enumerable:true})},__need=(id)=>{if(!__made[id]){const o=__made[id]={};__defs[id](o)}return __made[id]};\n`;
 const code = boot + [...mods].map(([id, body]) => `__defs[${JSON.stringify(id)}]=(__out)=>{'use strict';\n${body}\n};`).join('\n') + `\n__need('main');`;
 const safe = (s) => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
+{ const song = !LOBBIES && fs.readFileSync(path.join(ROOT, 'runtime/destinations.js'), 'utf8').match(/music: '([^']+)'/)?.[1]; if (song) PIC['a/music'] = `data:audio/${{ m4a: 'mp4', mp3: 'mpeg' }[song.split('.').pop()] || song.split('.').pop()};base64,` + fs.readFileSync(path.join(ROOT, 'assets/audio', song)).toString('base64'); } // the music of Salokyam, once it is there
+for (const [i, f] of ['temple-bell-1.m4a', 'temple-bell-2.m4a', 'temple-bell-3.m4a'].entries()) if (!LOBBIES) PIC['a/bell' + i] = 'data:audio/mp4;base64,' + fs.readFileSync(path.join(ROOT, 'assets/audio', f)).toString('base64');
 fs.writeFileSync(OUT, html.replace(m[0], () => `<script>const PIC=${JSON.stringify(PIC)};</script>\n<script type="module">\n${safe(code)}\n</script>`));
 console.log(`${path.basename(OUT)}: ${(fs.statSync(OUT).size / 1e6).toFixed(1)} MB, ${mods.size} modules, ${names} worlds, ${Object.keys(PIC).length} pictures`);

@@ -95,9 +95,33 @@ export function gopuram(b, o = {}) {
   b.add(new THREE.CylinderGeometry(rr, rr, rw, 14, 1, false, -Math.PI / 2, Math.PI).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2), 'stone', body, { y: y + 0.05 });
   b.add(bbox(rw * 1.05, 0.22, rr * 2.1, 0.06), 'stone', trim, { y: y - 0.05 });
   for (const s of [-1, 1]) { b.add(torus(rr * 0.98, 0.12, 5, 14, Math.PI), 'gold', C.brass, { x: s * rw * 0.51, y: y + 0.08, ry: Math.PI / 2 }); }
-  const nk = Math.max(3, Math.round(w / 1.6)) | 1;
+  const nk = o.kalashas || Math.max(3, Math.round(w / 1.6)) | 1;
   for (let i = 0; i < nk; i++) kalasam(b, ((i + 0.5) / nk - 0.5) * rw * 0.96, y + rr + 0.02, 0, 0.5 + w * 0.02);
   return y + rr;
+}
+
+const spires = {};
+/** The curved tower of a northern temple, 1 wide and 1 high: five offsets on each side, rounded courses, straight at first and leaning in near the top. */
+function spireGeo(n, bend, top) {
+  const key = `${n},${bend},${top}`; if (spires[key]) return spires[key];
+  const half = [[-0.5, -0.4], [-0.31, -0.4], [-0.31, -0.455], [-0.16, -0.455], [-0.16, -0.51], [0.16, -0.51], [0.16, -0.455], [0.31, -0.455], [0.31, -0.4]].map(([x, z]) => [x > -0.45 ? x : -0.4, z]), plan = [];
+  for (let s = 0; s < 4; s++) { const c = [1, 0, -1, 0][s], e = [0, 1, 0, -1][s]; for (const [x, z] of half) plan.push([x * c - z * e, x * e + z * c, Math.abs(x) <= 0.16 ? 1.1 : Math.abs(x) <= 0.31 ? 0.98 : 1.04]); }
+  const P = [], N = [], C = [], at = (t) => 1 - 0.1 * t - (0.9 - top) * Math.pow(t, bend), rings = []; for (let i = 0; i < n; i++) rings.push([i / n, at(i / n) * 0.945, 0.74], [(i + 0.3) / n, at((i + 0.3) / n), 1.06]); rings.push([1, at(1) * 0.945, 0.8]);
+  for (let j = 0; j + 1 < rings.length; j++) for (let i = 0; i < plan.length; i++) {
+    const a = plan[i], b = plan[(i + 1) % plan.length], [y0, k0, l0] = rings[j], [y1, k1, l1] = rings[j + 1], q = [[a[0] * k0, y0, a[1] * k0], [b[0] * k0, y0, b[1] * k0], [b[0] * k1, y1, b[1] * k1], [a[0] * k1, y1, a[1] * k1]];
+    const ex = b[0] - a[0], ez = b[1] - a[1], l = Math.hypot(ex, ez), ny = (k0 - k1) * 0.5 / (y1 - y0) * 0.35, m = Math.hypot(1, ny), g = (a[2] + b[2]) / 2;
+    for (const u of [0, 2, 1, 0, 3, 2]) { P.push(...q[u]); N.push(ez / l / m, ny / m, -ex / l / m); const h = (u < 2 ? l0 : l1) * g; C.push(h, h, h); }
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return (spires[key] = geo);
+}
+const melon = () => spires.melon || (spires.melon = (() => { const g = new THREE.SphereGeometry(1, 28, 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.07 * Math.cos(Math.atan2(p.getZ(i), p.getX(i)) * 14); p.setXYZ(i, p.getX(i) * k, p.getY(i) * 0.3, p.getZ(i) * k); } g.computeVertexNormals(); return g; })());
+/** Tower with its neck, ribbed stone and kalasha. Returns the height of the ribbed stone's top. o: y, mat, trim, bend, top, courses, kalasha. */
+export function spire(b, w, h, color, o = {}) {
+  const { x = 0, y = 0, z = 0, mat = 'stone', trim = color, bend = 2.3, top = 0.42, courses = 11, kal = w * 0.17 } = o, r = w * top * 0.66, yy = y + h;
+  b.add(spireGeo(b.coarse ? 5 : courses, bend, top), mat, color, { x, y, z, sx: w, sy: h, sz: w, ao: 0.18 });
+  b.add(cyl(0.7, 0.74, 1, 10), mat, trim, { x, y: yy - 0.02, z, sx: r, sy: w * 0.07, sz: r }); b.add(melon(), mat, trim, { x, y: yy + w * 0.07 + r * 0.26, z, s: r });
+  if (kal) kalasam(b, x, yy + w * 0.07 + r * 0.5, z, kal);
+  return yy + w * 0.07 + r * 0.56;
 }
 
 /** North Indian curved spire. */
@@ -111,22 +135,29 @@ export function shikhara(b, o = {}) {
       if (door && a === 0) { b.add(bbox(w * 0.34, base * 0.74, 0.3, 0.03), 'plain', '#2a1210', { z: w / 2 + 0.06 }); b.add(torus(w * 0.18, 0.09, 5, 12, Math.PI), 'gold', C.gold, { y: base * 0.74, z: w / 2 + 0.2 }); }
     });
     b.add(bbox(w + 0.5, 0.25, w + 0.5, 0.06), 'stone', trim, { y: base });
-    const n = 9; let y = base + 0.25;
-    for (let i = 0; i < n; i++) {
-      const t = i / n, k = Math.pow(1 - t, 0.62) * 0.9 + 0.12, hh = h / n;
-      b.add(bbox(w * k, hh * 0.86, w * k, 0.06), 'stone', body, { y });
-      b.add(bbox(w * k * 0.5, hh * 0.9, w * k * 1.08, 0.05), 'stone', i % 2 ? trim : body, { y }); b.add(bbox(w * k * 1.08, hh * 0.9, w * k * 0.5, 0.05), 'stone', i % 2 ? trim : body, { y });
-      y += hh;
-    }
-    b.add(L('amal', [[0.2, 0], [0.62, 0.1], [0.78, 0.26], [0.62, 0.42], [0.2, 0.5]], 14), 'stone', trim, { y, s: w * 0.26 });
-    kalasam(b, 0, y + w * 0.12, 0, w * 0.2);
+    spire(b, w * 1.1, h, body, { y: base + 0.25, trim, kal: w * 0.2 });
   });
   return h + base;
 }
 
+/** The roof over a shrine, as it is built in each part of the land. y: where it stands. */
+function crownOf(b, kind, w, d, y, { color = C.stone, roof = C.cream, trim = C.maroon }) {
+  const m = Math.min(w, d), four = (k, h, at, col, top, mat = 'stone') => b.add(new THREE.CylinderGeometry(top, 1, 1, 4, 1).rotateY(Math.PI / 4).translate(0, 0.5, 0), mat, col, { y: at, sx: w * k * 0.7071, sy: h, sz: d * k * 0.7071, ao: 0.25 }), box = (k, h, at, col, mat = 'stone') => b.add(bbox(w * k, h, d * k, 0.04), mat, col, { y: at });
+  if (kind === 'spire') { box(0.74, 0.3, y, color); spire(b, m * 0.7, m * 1.0, color, { y: y + 0.3, trim: roof, kal: m * 0.15 }); for (const e of [-1, 1]) spire(b, m * 0.27, m * 0.4, color, { x: e * w * 0.39, y: y, z: d * 0.39, trim: roof, kal: 0, courses: 6 }); } // curved tower of the north
+  else if (kind === 'kerala') { box(0.72, 0.5, y - 0.1, C.wood, 'plain'); for (const s of [-1, 0, 1]) b.add(bbox(0.1, 0.42, d * 0.74, 0.02), 'plain', C.woodD, { x: s * w * 0.26, y: y - 0.06 }); four(1.02, 1.25, y + 0.38, roof, 0.07); box(1.0, 0.07, y + 0.36, C.woodD, 'plain'); kalasam(b, 0, y + 1.6, 0, 0.5); } // broad tiled roof on a wooden frame
+  else if (kind === 'himal') { box(0.66, 0.66, y - 0.1, C.wood, 'plain'); for (const s of [-1, 1]) for (let i = -2; i <= 2; i++) b.add(bbox(0.08, 0.6, 0.08, 0.01), 'plain', trim, { x: i * w * 0.15, y: y - 0.06, z: s * d * 0.335 }); four(1.16, 0.7, y + 0.54, roof, 0.34); box(0.36, 0.34, y + 1.2, C.wood, 'plain'); four(0.72, 0.8, y + 1.5, roof, 0.05); kalasam(b, 0, y + 2.26, 0, 0.46); } // two sloping slate roofs on carved wood
+  else if (kind === 'dome') { box(0.78, 0.22, y, color); b.add(L('lobe', [[0.86, 0], [1.02, 0.2], [1.06, 0.5], [0.92, 0.86], [0.6, 1.16], [0.24, 1.34], [0, 1.42]], 24), 'stone', roof, { y: y + 0.24, s: m * 0.27 }); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; b.add(petal(0.34, 0.3, 0.1), 'stone', trim, { x: Math.cos(a) * m * 0.29, y: y + 0.22, z: Math.sin(a) * m * 0.29, ry: -a + Math.PI / 2 }); } kalasam(b, 0, y + 0.24 + m * 0.375, 0, 0.5); for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = sx * w * 0.42, z = sz * d * 0.42; for (const ex of [-1, 1]) for (const ez of [-1, 1]) b.add(cyl(0.03, 0.035, 0.36, 5), 'stone', color, { x: x + ex * 0.15, y: y - 0.04, z: z + ez * 0.15 }); b.add(bbox(0.5, 0.05, 0.5, 0.01), 'stone', trim, { x, y: y + 0.32, z }); b.add(L('lobe', [[0.86, 0], [1.02, 0.2], [1.06, 0.5], [0.92, 0.86], [0.6, 1.16], [0.24, 1.34], [0, 1.42]], 24), 'stone', roof, { x, y: y + 0.37, z, s: 0.2 }); } } // domes and small kiosks
+  else if (kind === 'pidha') { let at = y; for (let i = 0; i < 6; i++) { const k = 0.92 - i * 0.12; box(k, 0.14, at, i % 2 ? roof : color); box(k + 0.05, 0.05, at + 0.14, roof); at += 0.22; } b.add(cyl(m * 0.1, m * 0.12, 0.16, 12), 'stone', color, { y: at }); b.add(melon(), 'stone', roof, { y: at + 0.24, s: m * 0.17 }); kalasam(b, 0, at + 0.32, 0, 0.42); } // stepped slabs of the east
+  else if (kind === 'chala') { const n = 7, slope = (k, h, at) => { for (let i = 0; i < n; i++) { const u = i / n, v = (i + 1) / n, f = (t) => 1 - 0.94 * Math.pow(t, 1.9); b.add(new THREE.CylinderGeometry(f(v) / f(u), 1, 1, 4, 1).rotateY(Math.PI / 4).translate(0, 0.5, 0), 'stone', roof, { y: at + h * u, sx: w * k * f(u) * 0.7071, sy: h / n, sz: d * k * f(u) * 0.7071, ao: 0.1 }); } }; box(0.84, 0.16, y, trim); slope(1.0, 0.95, y + 0.14); box(0.34, 0.4, y + 0.9, color); box(0.4, 0.07, y + 1.28, trim); slope(0.5, 0.62, y + 1.34); kalasam(b, 0, y + 1.92, 0, 0.42); } // the curved roofs of the goddess temples
+  else { four(1.12, 1.5, y - 0.2, roof, 0.05, 'plain'); for (let i = 1; i < 5; i++) { const k = 1.14 * (1 - i * 0.19); box(k * 0.99, 0.045, y - 0.2 + i * 0.285, C.wood, 'plain'); } kalasam(b, 0, y + 1.26, 0, 0.44); } // thatch
+}
+const CROWN = { vedic: 'thatch', north: 'spire', basalt: 'spire', himal: 'himal', kerala: 'kerala', braj: 'dome', raj: 'dome', odisha: 'pidha', shakta: 'chala' };
+/** Which roof belongs to a style; the others carry the stepped tower of the south. */
+export const crownFor = (style) => CROWN[style] || '';
+
 /** Open pillared hall. */
 export function mandapa(b, o = {}) {
-  const { w = 6, d = 5, h = 3.2, nx = 3, nz = 2, color = C.stone, roof = C.cream, plin = 2, vimana = true, swag = true, trim = C.maroon, steps = true } = o;
+  const { w = 6, d = 5, h = 3.2, nx = 3, nz = 2, color = C.stone, roof = C.cream, plin = 2, vimana = true, swag = true, trim = C.maroon, steps = true, crown = '' } = o;
   const y0 = plinth(b, w + 1, d + 1, plin, 0.25, C.stoneD);
   if (steps) for (let i = 0; i < plin; i++) b.add(bbox(w * 0.4, 0.25 * (plin - i), 0.4, 0.04), 'stone', C.stone, { z: d / 2 + 0.7 + (i + 0.3) * 0.38 });
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
@@ -137,7 +168,8 @@ export function mandapa(b, o = {}) {
   b.add(bbox(w + 1, 0.3, d + 1, 0.06), 'stone', color, { y });
   b.add(new THREE.CylinderGeometry(0.8, 1, 0.45, 4, 1).rotateY(Math.PI / 4).scale((w + 2) * 0.7071, 1, (d + 2) * 0.7071).translate(0, 0.2, 0), 'stone', roof, { y: y + 0.3 });
   b.add(bbox(w * 0.96, 0.2, d * 0.96, 0.05), 'stone', trim, { y: y + 0.72 });
-  if (vimana) {
+  if (vimana && crown) crownOf(b, crown, w, d, y + 0.92, o);
+  else if (vimana) {
     let yy = y + 0.92;
     for (let i = 0; i < 3; i++) { const k = 0.62 - i * 0.16; b.add(bbox(w * k, 0.6, d * k, 0.06), 'stone', i % 2 ? roof : color, { y: yy }); b.add(bbox(w * k + 0.3, 0.14, d * k + 0.3, 0.04), 'stone', roof, { y: yy + 0.6 }); for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.add(ball(1, 7, 5), 'plain', trim, { x: sx * w * k * 0.46, y: yy + 0.8, z: sz * d * k * 0.46, s: 0.22 }); yy += 0.74; }
     b.add(L('dome', [[0.9, 0], [1.08, 0.24], [1.0, 0.56], [0.7, 0.86], [0.3, 1.02], [0, 1.06]], 14), 'stone', roof, { y: yy, s: Math.min(w, d) * 0.15 });
@@ -197,11 +229,15 @@ export function prabhavali(b, w, h, z = 0) {
   kalasam(b, 0, h + 0.1 * w, z, 0.11 * w);
 }
 
+/** Cloth that flies from a pole or hangs from a line. The texture coordinates carry how free each point is: x = 1000 + distance from where it is held (0 to 1), y = way down or along. See `flutter` in materials.js. */
+export function flying(n, m, at, free) { const g = new THREE.BufferGeometry(), P = [], U = [], I = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const u = i / n, v = j / m; P.push(...at(u, v)); U.push(1000 + free(u, v), u); if (i && j) { const a = (i - 1) * (m + 1) + j - 1, c = i * (m + 1) + j - 1; I.push(a, a + 1, c, c, a + 1, c + 1); } } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; }
+const PENNANT = flying(9, 2, (u, v) => [u * 1.5, 0.45 + (0.5 - v) * -0.9 * (1 - u) , 0.1 * u], (u) => u);
+/** A square of cloth held along its upper edge. */
+export const HUNG = flying(2, 3, (u, v) => [(u - 0.5) * 0.42, (0.5 - v) * 0.42, 0], (u, v) => v * 0.45);
 /** Dhwaja: temple flag pole with saffron pennant. */
 export function dhwaja(b, x, y, z, h = 5, color = C.saffron) {
   b.add(cyl(0.05, 0.08, 1, 6), 'gold', C.brass, { x, y, z, sy: h });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0.9, 0, 1.5, 0.45, 0.1], 3)); g.setIndex([0, 1, 2]); g.computeVertexNormals();
-  b.add(g, 'cloth', color, { x: x + 0.05, y: y + h - 1, z, s: h * 0.2, ao: 0 });
+  b.add(PENNANT, 'cloth', color, { x: x + 0.05, y: y + h - 1, z, s: h * 0.2, ao: 0, uv: 'keep' });
   b.add(ball(0.1, 6, 5), 'gold', C.gold, { x, y: y + h, z });
 }
 

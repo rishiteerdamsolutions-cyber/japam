@@ -1,0 +1,4 @@
+// pictures of levels: node look.mjs port quality w h level[:secs[:zoomx]]...
+import {launch,mountJS,wait} from './cdp.mjs'; const [,,port,Q,w,h,...lv]=process.argv; const c=await launch(+port); try{ await c.go('http://localhost:5183/japam-3d/package.json'); await c.size(+w,+h);
+await c.ev(mountJS({scene:'levels-yatra',manual:true,quality:Q,mode:'general',currentLevelIndex:+lv[0].split(':')[0],completedLevelIndexes:Array.from({length:1000},(_,i)=>i)}));
+for(const s of lv){ const [l,secs=2]=s.split(':'); await c.ev(`world.setProgress({currentLevelIndex:${l},instant:true});0`); await c.ev(`(async()=>{for(let i=0;i<${+secs*30};i++){world.renderFrame(1/30);if(i%30==0)await new Promise(r=>setTimeout(r,0))}})()`); if(process.env.JS) console.log(await c.ev(process.env.JS)); await c.shot('lk-'+l+'.png'); console.log(l,await c.ev('JSON.stringify([world.stats().calls,world.stats().triangles])')); } if(c.logs.length)console.log(c.logs[0].slice(0,900)); } finally {c.close();}

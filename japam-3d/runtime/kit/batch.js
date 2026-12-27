@@ -105,7 +105,7 @@ export class Batch {
       for (const part of slices > 1 && !whole.includes(key) ? sliceByZ(geo, slices) : [geo]) {
         const mesh = new THREE.Mesh(part, mats[key] || mats.stone), lit = key !== 'glow';
         mesh.name = 'batch:' + key;
-        mesh.castShadow = shadow && lit && key !== 'ground';
+        mesh.castShadow = shadow && lit && key !== 'ground' && key !== 'land';
         mesh.receiveShadow = shadow && lit;
         group.add(mesh);
       }

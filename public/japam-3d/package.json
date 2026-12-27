@@ -1,0 +1,9 @@
+{
+  "name": "japam-3d",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "3D worlds for Japam. This file is only for the preview; Japam loads runtime/Japam3D.js directly.",
+  "scripts": { "preview": "node preview/serve.mjs" },
+  "engines": { "node": ">=18" }
+}

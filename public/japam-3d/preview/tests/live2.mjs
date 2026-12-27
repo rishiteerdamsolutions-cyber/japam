@@ -1,0 +1,1 @@
+import {launch,wait} from './cdp.mjs'; const c=await launch(9584); await c.size(390,780,1); for(const f of ['japam-3d-worlds.html','japam-3d-lobbies.html']){ await c.go('file:///Users/nandagiriaditya/japam-3d/'+f); await wait(8000); console.log(f,await c.ev('JSON.stringify([world.failed,world.stats().calls])'),c.logs.slice(0,3)); } c.close();

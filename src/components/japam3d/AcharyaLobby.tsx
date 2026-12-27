@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { JapamWorld } from './JapamWorld';
 import { ACHARYAS, DEFAULT_LOBBY, type AcharyaLobbyId } from './acharyas';
 import { JAPAM_3D_ON, type Japam3DWorld } from './japam3d';
@@ -19,6 +19,7 @@ type LobbyProps = {
 /** A landing page hall with the great statue of one acharya. Without 3D it shows a still picture of the same hall. */
 export function AcharyaLobby({ lobby = DEFAULT_LOBBY, children, interactive = false, intro = true, onWorld, className = 'relative min-h-dvh w-full' }: LobbyProps) {
   const [unavailable, setUnavailable] = useState(false);
+  useEffect(() => { setUnavailable(false); }, [lobby]);
   const wide = typeof window !== 'undefined' && window.innerWidth > window.innerHeight;
   const poster = `/japam-3d/assets/posters/lobby-${lobby}${wide ? '-wide' : ''}.webp`;
   return (
@@ -37,7 +38,7 @@ export function AcharyaLobby({ lobby = DEFAULT_LOBBY, children, interactive = fa
         )}
       </div>
       {/* Touches pass through empty parts of this layer to the hall; buttons and links still work. */}
-      <div className="relative min-h-[inherit] pointer-events-none [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_input]:pointer-events-auto" style={{ zIndex: 1 }}>{children}</div>
+      <div className="relative min-h-[inherit] pointer-events-none [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_input]:pointer-events-auto [&_[data-landing-hit]]:pointer-events-auto" style={{ zIndex: 1 }}>{children}</div>
     </section>
   );
 }

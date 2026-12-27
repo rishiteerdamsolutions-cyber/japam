@@ -40,6 +40,7 @@ import {
 import { formatIstDateTime } from '../lib/japamCounterIst';
 import { auth, isFirebaseConfigured } from '../lib/firebase';
 import { isKidsWorldEnabled, kidsWorldHref } from '../lib/kidsWorld';
+import { setUtsavStep } from '../components/japam3d/japam3dWorld';
 import { trackUtsavFunnel } from '../lib/utsavFunnel';
 import { trackProductUsage } from '../lib/productUsage';
 
@@ -128,6 +129,7 @@ export function GaneshotsavPage() {
   const showForKids = isKidsWorldEnabled();
   const [status, setStatus] = useState<SatsangStatus | null>(null);
   const [step, setStep] = useState<Step>('boot');
+  useEffect(() => { setUtsavStep(step); }, [step]);
   const [code, setCode] = useState('');
   const [joinError, setJoinError] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);

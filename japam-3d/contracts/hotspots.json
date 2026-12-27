@@ -14,8 +14,8 @@
   },
   "levels-yatra": {
     "hotspots": "Shrines send `selectLevel` or `lockedLevel`, not `hotspot`.",
-    "anchors": ["yatra.current", "yatra.level.1 to yatra.level.1000", "yatra.episode.1 to yatra.episode.100"],
-    "anchorNote": "getAnchor() knows only the shrines loaded near the camera. Level numbers here count from 1; levelIndex counts from 0."
+    "anchors": ["yatra.current", "yatra.level.1 to yatra.level.1000", "yatra.episode.1 to yatra.episode.100", "yatra.salokyam", "yatra.ending", "yatra.sight.<name>"],
+    "anchorNote": "getAnchor() knows only the shrines loaded near the camera. Level numbers here count from 1; levelIndex counts from 0. yatra.salokyam (go there) and yatra.ending (play the ending) exist only when level 1000 is completed and revealedMaxIndex is 999."
   },
   "pushpa": { "hotspots": { "pushpa.murti": {} }, "anchors": ["pushpa.murti", "pushpa.plate"] },
   "yagna": { "hotspots": { "yagna.kunda": { "note": "Only when mounted with interactive: true" } }, "anchors": ["yagna.home", "yagna.kunda", "yagna.marathons"] },

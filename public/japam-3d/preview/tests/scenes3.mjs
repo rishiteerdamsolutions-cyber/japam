@@ -1,0 +1,5 @@
+import {launch,mountJS,wait} from './cdp.mjs'; const c=await launch(9793); await c.go('http://localhost:5183/japam-3d/package.json'); await c.size(390,780);
+const L=[['hub',{}],['pushpa',{}],['yagna',{}],['utsav-mandap',{step:'gate',murti:7}],...[5,7,10,16,23,31].map(m=>['kids-city',{murti:m}]),['utsav-mandap',{step:'mala',murti:16}],['kids-city',{murti:16,stage:'road'}]]; let i=0;
+for(const [scene,o] of L){ const r=await c.ev(mountJS({scene,quality:'medium',...o})); console.log(scene,JSON.stringify(o),r.failed,r.err,r.stats.calls,r.stats.triangles); await wait(500); await c.shot(`sc-${String(i++).padStart(2,'0')}.png`); }
+for(const n of ['game-backdrop','mala-backdrop']) console.log(n, await c.ev(`(async()=>{const {Japam3D}=await import('/japam-3d/runtime/Japam3D.js');try{await Japam3D.mount(document.getElementById('st'),{scene:'${n}'});return 'mounted'}catch(e){return e.message}})()`));
+console.log('logs',[...new Set(c.logs)].join('\n')); c.close();

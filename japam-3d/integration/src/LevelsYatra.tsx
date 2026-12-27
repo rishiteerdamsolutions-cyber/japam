@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { WorldMap } from '../map/WorldMap';
 import { BottomNav } from '../nav/BottomNav';
@@ -15,6 +15,9 @@ import { JAPAM_3D_ON, type Japam3DWorld } from './japam3d';
 
 type Props = { onSelectLevel: (index: number, mode: GameMode) => void };
 const VIEW_KEY = 'japam_levels_view';
+/** The ending after level 1000 plays by itself once for each mode; later a tap on the vimana plays it again. */
+const endingKey = (mode: GameMode) => `japam_levels_ending_${mode}`;
+const LAST = 999;
 
 /** The 3D path, with today's WorldMap one tap away as the list. Same rules: nothing here decides who may play. */
 export function LevelsYatra({ onSelectLevel }: Props) {
@@ -38,6 +41,25 @@ export function LevelsYatra({ onSelectLevel }: Props) {
     lockedFromIndex: levelsUnlocked === true ? undefined : firstLock,
     revealedMaxIndex: revealedMax,
   }), [mode, current, levelProgress, levelsUnlocked, firstLock, revealedMax]);
+
+  const [ending, setEnding] = useState(false);
+  const latest = useRef(progress);
+  latest.current = progress;
+  useEffect(() => {
+    if (!world) return;
+    const off = world.on('ending', (e) => {
+      setEnding(e.phase !== 'closed');
+      if (e.phase === 'start') try { localStorage.setItem(endingKey(latest.current.mode), '1'); } catch { /* private mode */ }
+    });
+    return () => { off(); setEnding(false); };
+  }, [world]);
+  /** Back from the game with level 1000 just finished: the world was not on screen then, so start the ending here. */
+  useEffect(() => {
+    const p = latest.current;
+    if (!world || p.revealedMaxIndex < LAST || !p.completedLevelIndexes.includes(LAST)) return;
+    try { if (localStorage.getItem(endingKey(mode))) return; } catch { return; }
+    void world.focus('yatra.ending');
+  }, [world, mode]);
 
   /** Exactly the check WorldMap makes before it calls onSelectLevel. */
   const select = useCallback((idx: number) => {
@@ -70,6 +92,7 @@ export function LevelsYatra({ onSelectLevel }: Props) {
   return (
     <div className="fixed inset-0 z-10 bg-[#1d0b12]">
       <JapamWorld className="h-full w-full" options={{ scene: 'levels-yatra', locale: i18n.language, fallbackList: false, text: { pro: t('menu.pro') } }} progress={progress} onWorld={onWorld} onUnavailable={() => setList(true)} />
+      {!ending && (<>
       <div className="absolute inset-x-0 top-0 z-10 bg-gradient-to-b from-black/70 to-transparent px-3 pb-6 pt-[max(0.5rem,env(safe-area-inset-top))]">
         <div className="flex min-h-11 items-center justify-between gap-2">
           <NaturalBackButton fallback="/menu" className="min-h-11 pr-3 text-sm text-amber-200" />
@@ -91,6 +114,7 @@ export function LevelsYatra({ onSelectLevel }: Props) {
         </button>
       </div>
       <BottomNav />
+      </>)}
     </div>
   );
 }

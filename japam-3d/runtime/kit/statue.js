@@ -26,7 +26,9 @@ export function statueMaterials(ctx) {
 }
 /** `src` is a path in this folder, or a full address or data URL of an unpacked file. */
 export async function loadStatue(ctx, src) {
-  const url = /^(https?:|blob:|data:|\/)/.test(src) ? src : ctx.base + src, buf = /^data:|^blob:/.test(url) ? await (await fetch(url)).arrayBuffer() : await bytes(url), mats = statueMaterials(ctx), g = new THREE.Group();
-  for (const p of parseStatue(buf)) { const m = new THREE.Mesh(p.geo, mats[p.mat] || mats.stone); m.name = 'statue:' + p.mat; m.castShadow = m.receiveShadow = p.mat !== 'eye' && p.mat !== 'paint'; g.add(m); }
+  /* 'hide', 'silk' and 'shawl' are baked nearly white: the scene gives them their colour with `dress` */
+  const url = /^(https?:|blob:|data:|\/)/.test(src) ? src : ctx.base + src, buf = /^data:|^blob:/.test(url) ? await (await fetch(url)).arrayBuffer() : await bytes(url), mats = statueMaterials(ctx), own = {}, LIKE = { hide: 'skin', silk: 'cloth', shawl: 'cloth' }, g = new THREE.Group();
+  for (const p of parseStatue(buf)) { const m = new THREE.Mesh(p.geo, LIKE[p.mat] ? (own[p.mat] = p.mat === 'hide' ? statueMaterials(ctx).skin : statueMaterials(ctx).cloth) : mats[p.mat] || mats.stone); m.name = 'statue:' + p.mat; m.castShadow = m.receiveShadow = p.mat !== 'eye' && p.mat !== 'paint'; g.add(m); }
+  g.userData.dress = (c) => { for (const k in own) if (c[k]) own[k].color.set(c[k]); };
   return g;
 }

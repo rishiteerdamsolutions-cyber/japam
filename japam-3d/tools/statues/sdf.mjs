@@ -158,6 +158,16 @@ export class Statue {
     const raw = whole(mesh(f, lo, hi, h)), m = decimate(raw, tris * this.detail, err, f); this.tris[name] = [raw.idx.length / 3, m.idx.length / 3];
     const nor = []; for (let i = 0; i < m.pos.length; i += 3) nor.push(...grad(shade, m.pos[i], m.pos[i + 1], m.pos[i + 2], h * 0.35)); this.push(mat, m.pos, nor, m.idx, color); this.solids.push(f); return this;
   }
+  /** For a copy that is only seen from afar: points closer than `cell` that face the same way become one. */
+  thin(cell) {
+    for (const [mat, g] of Object.entries(this.g)) {
+      if (mat === 'eye' || mat === 'paint') continue; // a face keeps its look
+      const at = new Map(), to = [], n = g.pos.length / 3, sum = []; for (let i = 0; i < n; i++) { const j = i * 3, k = [0, 1, 2].map((e) => Math.floor(g.pos[j + e] / cell)).join() + [0, 1, 2].map((e) => (g.nor[j + e] > 0.5 ? 1 : g.nor[j + e] < -0.5 ? 2 : 0)).join(''); let m = at.get(k); if (m === undefined) { at.set(k, (m = sum.length)); sum.push(new Array(11).fill(0)); } const s = sum[m]; for (let e = 0; e < 3; e++) { s[e] += g.pos[j + e]; s[3 + e] += g.nor[j + e]; s[6 + e] += g.col[j + e]; } s[9] += g.ao[i]; s[10]++; to.push(m); }
+      const idx = [], had = new Set(); for (let i = 0; i < g.idx.length; i += 3) { const [a, b, c] = [to[g.idx[i]], to[g.idx[i + 1]], to[g.idx[i + 2]]]; if (a === b || b === c || a === c) continue; const k = [a, b, c].sort((x, y) => x - y).join(); if (had.has(k)) continue; had.add(k); idx.push(a, b, c); }
+      g.idx = idx; g.pos = []; g.nor = []; g.col = []; g.ao = []; for (const s of sum) { const l = Math.hypot(s[3], s[4], s[5]) || 1; for (let e = 0; e < 3; e++) { g.pos.push(s[e] / s[10]); g.nor.push(s[3 + e] / l); g.col.push(s[6 + e] / s[10]); } g.ao.push(s[9] / s[10]); }
+    }
+    return this;
+  }
   push(mat, pos, nor, idx, color, ao = 1) { const g = this.group(mat), base = g.pos.length / 3; for (const v of pos) g.pos.push(v); for (const v of nor) g.nor.push(v); for (const i of idx) g.idx.push(base + i); for (let i = 0; i < pos.length; i += 3) { g.col.push(...(typeof color === 'function' ? color([pos[i], pos[i + 1], pos[i + 2]], [nor[i], nor[i + 1], nor[i + 2]], i / 3) : color)); g.ao.push(ao); } }
   /** Grid surface S(u, v) => point. Smooth normals. */
   sheet(name, mat, S, nu, nv, color, { us, vs, flip = false, closed = false, toward } = {}) {
@@ -183,7 +193,7 @@ export class Statue {
     this.push(mat, pos, nor, idx, color); return this;
   }
   /** Ball or bead with few triangles. */
-  bead(mat, c, r, color, { seg = 7, rows = 5, sc = [1, 1, 1] } = {}) { if (this.detail < 1) { seg = Math.max(5, seg - 1); rows = Math.max(4, rows - 1); } const pos = [], nor = [], idx = []; for (let j = 0; j <= rows; j++) for (let i = 0; i <= seg; i++) { const a = (j / rows) * Math.PI, b = (i / seg) * 2 * Math.PI, n = [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)]; pos.push(c[0] + n[0] * r * sc[0], c[1] + n[1] * r * sc[1], c[2] + n[2] * r * sc[2]); nor.push(...V.norm([n[0] / sc[0], n[1] / sc[1], n[2] / sc[2]])); } for (let j = 0; j < rows; j++) for (let i = 0; i < seg; i++) { const a = j * (seg + 1) + i, b = a + 1, c2 = a + seg + 1, d = c2 + 1; if (j) idx.push(a, b, c2); if (j < rows - 1) idx.push(b, d, c2); } this.push(mat, pos, nor, idx, color); return this; }
+  bead(mat, c, r, color, { seg = 7, rows = 5, sc = [1, 1, 1] } = {}) { if (this.detail < 1) { seg = Math.max(5, seg - 1); rows = Math.max(4, rows - 1); } if (this.detail < 0.42 && r < 0.13) { seg = 5; rows = 3; } const pos = [], nor = [], idx = []; for (let j = 0; j <= rows; j++) for (let i = 0; i <= seg; i++) { const a = (j / rows) * Math.PI, b = (i / seg) * 2 * Math.PI, n = [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)]; pos.push(c[0] + n[0] * r * sc[0], c[1] + n[1] * r * sc[1], c[2] + n[2] * r * sc[2]); nor.push(...V.norm([n[0] / sc[0], n[1] / sc[1], n[2] / sc[2]])); } for (let j = 0; j < rows; j++) for (let i = 0; i < seg; i++) { const a = j * (seg + 1) + i, b = a + 1, c2 = a + seg + 1, d = c2 + 1; if (j) idx.push(a, b, c2); if (j < rows - 1) idx.push(b, d, c2); } this.push(mat, pos, nor, idx, color); return this; }
   /** Round tube along a list of points [x, y, z, r?]. */
   tube(mat, pts, r, color, seg = 8) {
     const pos = [], nor = [], idx = []; let up = null;

@@ -6,13 +6,13 @@ const BALL = 0.09, HEEL = -0.055; // where the foot rolls, ahead of and behind t
 const pitchAt = (u) => (u < 0.1 ? 0.3 * (1 - sm(u, 0, 0.1)) : u < 0.36 ? 0 : u < DUTY ? -0.78 * Math.pow((u - 0.36) / (DUTY - 0.36), 1.7) : u < 0.84 ? -0.78 * (1 - sm(u, DUTY, 0.84)) : 0.3 * sm(u, 0.84, 0.98)); // toes up is positive
 /** Ankle for a foot on the ground, u = 0 at heel strike: [ahead of the hip, height]. */
 function planted(u, S, k, out) {
-  const x = 0.265 * (S / 1.1) - S * u, p = pitchAt(u) * k, piv = p > 0 ? HEEL : BALL, c = Math.cos(p), s = Math.sin(p);
+  const x = 0.262 * S - S * u, p = pitchAt(u) * k, piv = p > 0 ? HEEL : BALL, c = Math.cos(p), s = Math.sin(p);
   // the ankle turns round the heel or the ball of the foot
   out[0] = x + piv - piv * c - ANKLE * s; out[1] = -piv * s + ANKLE * c; out[2] = p; return out;
 }
 const a = [0, 0, 0], b = [0, 0, 0];
-/** Drop of the hips below standing height at cycle position u of the left foot. */
-export const dip = (u, k) => k * (0.021 + 0.017 * Math.cos(2 * TAU * (u - 0.055)));
+/** Drop of the hips below standing height at cycle position u of the left foot: the longer the step, the lower and the more they move. */
+export const dip = (u, k, S = 1) => { const m = Math.min(0.5, Math.max(0, S - 1)); return k * (0.018 + 0.09 * m + (0.015 + 0.026 * m) * Math.cos(2 * TAU * (u - 0.055))); };
 /** Write hip, knee and ankle turns of one leg at cycle position u (0..1). S = length of two steps, k = 0 standing .. 1 walking. */
 export function leg(u, S, k, drop, out, i) {
   let x, y, p;
@@ -25,5 +25,6 @@ export function leg(u, S, k, drop, out, i) {
   const cb = Math.min(1, Math.max(-1, (d * d - L1 * L1 - L2 * L2) / (2 * L1 * L2))), B = Math.acos(cb), th = Math.atan2(x, down) + Math.atan2(L2 * Math.sin(B), L1 + L2 * cb);
   out[i] = -th; out[i + 1] = B; return th - B - p;
 }
-/** Length of two steps at a walking speed, both in body lengths of 1.7 m. Slow walkers take shorter steps, not slower ones. */
-export const strideAt = (v, k = 1) => Math.min(1.22, 1.12 * Math.pow(Math.max(0.05, v) / 0.95, 0.55)) * k;
+/** Length of two steps at a walking speed, both for a body of 1.7 m; a smaller body takes the same step in proportion to its own legs.
+ * Fitted to measured people: 1.17 m at 1.09 m/s (adults of the Yishun study), 1.38 at 1.33 (aged 22 to 30) and, scaled up from children of 5 and 6 years, 1.47 at 1.65. */
+export const strideAt = (v, k = 1) => Math.min(1.5, 1.2 * Math.pow(Math.max(0.05, v) / 1.1, 0.55)) * k;

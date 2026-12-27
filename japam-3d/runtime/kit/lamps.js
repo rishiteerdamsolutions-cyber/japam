@@ -11,6 +11,7 @@ void main(){
   float d = -mv.z;
   vA = aInfo.w * fl * (1.0 - smoothstep(uFogNear, uFogFar, d)*.92) * smoothstep(.35,1.6,d);
   gl_Position = projectionMatrix * mv;
+  if (aInfo.y < .5) { vec4 q = projectionMatrix * vec4(mv.xy, min(-.4, mv.z + min(1.4, aInfo.x*.5)), 1.); gl_Position.z = q.z / q.w * gl_Position.w; } // a glow is a ball of light, the ground must not cut it off
   gl_PointSize = min(uMax, aInfo.x * uScale / max(.1,d));
 }`;
 const FRAG = `
@@ -112,12 +113,12 @@ export class Bursts {
     this.points = new THREE.Points(g, this.mat); this.points.frustumCulled = false; this.points.renderOrder = 21;
   }
   /** kind 0 = tumbling petal, 1 = soft spark/mist */
-  emit(o, { count = 20, spread = 1, up = 2, colors = [0xff7a2a], size = 0.14, grav = 3, drag = 1.2, life = 2.5, kind = 0, area = 0.2, areaY } = {}) {
+  emit(o, { count = 20, spread = 1, up = 2, colors = [0xff7a2a], size = 0.14, grav = 3, drag = 1.2, life = 2.5, kind = 0, area = 0.2, areaY, dir } = {}) {
     for (let k = 0; k < count; k++) {
       const i = this.i; this.i = (i + 1) % this.max; this.live = Math.max(this.live, i + 1);
       const r = Math.random;
       this.p.set([o.x + (r() - 0.5) * 2 * area, o.y + (r() - 0.5) * 2 * (areaY ?? area), o.z + (r() - 0.5) * 2 * area], i * 3);
-      this.v.set([(r() - 0.5) * 2 * spread, up * (0.5 + r() * 0.7), (r() - 0.5) * 2 * spread], i * 3);
+      this.v.set([(r() - 0.5) * 2 * spread, up * (0.5 + r() * 0.7), (r() - 0.5) * 2 * spread], i * 3); if (dir) for (let n = 0; n < 3; n++) this.v[i * 3 + n] += dir[n] * (0.7 + r() * 0.5);
       _c.set(colors[(r() * colors.length) | 0]); this.c.set([_c.r, _c.g, _c.b], i * 3);
       this.dur[i] = this.life[i] = life * (0.6 + r() * 0.6); this.grav[i] = grav; this.drag[i] = drag;
       this.s.set([size * (0.7 + r() * 0.7), 1, kind], i * 3);

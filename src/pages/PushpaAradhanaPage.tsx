@@ -10,7 +10,7 @@ import {
   type ShodashopacharaStep,
 } from '../data/shodashopachara';
 import { PUSHPA_OFFERINGS, type PushpaOffering, type PushpaOfferingId } from '../data/pushpaOfferings';
-import { offerPushpaFlowers } from '../components/japam3d/japam3dWorld';
+import { backdrop3D } from '../components/japam3d/backdrop';
 import { primeAudio, playMatchSfxSelection, playPushpaUpacharaPlaceholder } from '../hooks/useSound';
 import { useJapaStore } from '../store/japaStore';
 import { useAuthStore } from '../store/authStore';
@@ -224,7 +224,7 @@ export function PushpaAradhanaPage() {
     if (deityId) {
       playMatchSfxSelection({ deity: deityId, tier: 3 });
       setFlowersOffered(addPushpaOffered(1));
-      if (offeringKindRef.current) offerPushpaFlowers(offeringKindRef.current, 1);
+      if (offeringKindRef.current) backdrop3D()?.api.offer?.(offeringKindRef.current, 1);
     }
   }, [deityId]);
 

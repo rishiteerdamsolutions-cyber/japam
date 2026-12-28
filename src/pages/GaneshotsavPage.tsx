@@ -40,7 +40,7 @@ import {
 import { formatIstDateTime } from '../lib/japamCounterIst';
 import { auth, isFirebaseConfigured } from '../lib/firebase';
 import { isKidsWorldEnabled, kidsWorldHref } from '../lib/kidsWorld';
-import { setUtsavStep } from '../components/japam3d/japam3dWorld';
+import { backdrop3D } from '../components/japam3d/backdrop';
 import { trackUtsavFunnel } from '../lib/utsavFunnel';
 import { trackProductUsage } from '../lib/productUsage';
 
@@ -129,7 +129,22 @@ export function GaneshotsavPage() {
   const showForKids = isKidsWorldEnabled();
   const [status, setStatus] = useState<SatsangStatus | null>(null);
   const [step, setStep] = useState<Step>('boot');
-  useEffect(() => { setUtsavStep(step); }, [step]);
+  useEffect(() => {
+    const utsav = step === 'mala' || step === 'pdf' || step === 'share' ? step : 'gate';
+    let tries = 0;
+    const apply = () => {
+      const setStep = backdrop3D()?.api.setStep;
+      if (!setStep) return false;
+      setStep(utsav);
+      return true;
+    };
+    if (apply()) return;
+    const id = window.setInterval(() => {
+      tries += 1;
+      if (apply() || tries > 40) window.clearInterval(id);
+    }, 150);
+    return () => window.clearInterval(id);
+  }, [step]);
   const [code, setCode] = useState('');
   const [joinError, setJoinError] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);

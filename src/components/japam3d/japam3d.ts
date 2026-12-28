@@ -36,7 +36,6 @@ export interface Japam3DOptions extends Japam3DProgress {
   /** Levels: start with the ending (Salokyam, the Divya Vimanas, APAVARGA). Only when level 1000 is completed. */
   ending?: boolean;
   statueUrl?: (name: string, lite: boolean) => string | undefined;
-  episodeName?: (id: number) => string;
   signal?: AbortSignal;
 }
 export interface Japam3DEvents {
@@ -53,6 +52,8 @@ export interface Japam3DEvents {
 export interface Japam3DWorld {
   readonly failed: boolean;
   readonly api: Record<string, (...args: unknown[]) => unknown>;
+  /** The scene itself. Only depth.ts uses it, to turn the camera a little. */
+  readonly impl?: { drag?(dx: number, dy: number): void } | null;
   on<K extends keyof Japam3DEvents>(name: K, fn: (e: Japam3DEvents[K]) => void): () => void;
   on(name: string, fn: (e: unknown) => void): () => void;
   setProgress(p: Japam3DProgress): Japam3DWorld;

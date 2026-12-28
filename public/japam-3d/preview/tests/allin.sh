@@ -1,3 +1,0 @@
-# all animals and birds: zsh allin.sh secs
-s=${1:-40}; L=(deer:28 horse:5 monkey:25 elephant:23 elephant:64 cow:34 goat:33 muskdeer:46 camel:41 spotteddeer:50 yak:54 nandi:58 airavata:65 squirrel:74 lion:78 ox:81 serpent:87 tiger:99 turtle:19 peacock:28 swan:7 parrot:9 eagle:68 monal:33 sarus:15 seagull:19 pigeon:18 kingfisher:42 hornbill:26 egret:30 goose:54 snowcock:55 garuda:63 hamsa:70 owl:79 sparrow:28 sparrowhen:28 monkey/sit:25)
-[ -n "$ONLY" ] && L=(${=ONLY}); i=0; for x in $L; do k=${x%%:*}; d=${x##*:}; node inside.mjs $((9900+i)) $k $d $s high > in-${k//\//_}-$d.log 2>&1 & i=$((i+1)); [ $((i%6)) -eq 0 ] && wait; done; wait

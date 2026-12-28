@@ -134,7 +134,7 @@ import { AcharyaLobby, AcharyaTeaching } from '../components/japam3d/AcharyaLobb
 <AcharyaTeaching />
 ```
 
-Choose the hall with `VITE_JAPAM_LOBBY=shankara`, `ramanuja` or `madhva` and build again, or in code with `<AcharyaLobby lobby="madhva">`. The words are in `src/components/japam3d/acharyas.ts`. `interactive` lets people look around and tap, but the page then cannot be scrolled by touching the hall.
+Three buttons at the foot of the hall switch between the acharyas. The statue, the hall and `<AcharyaTeaching />` follow, and the choice is remembered. `VITE_JAPAM_LOBBY` sets the hall a first-time visitor sees. `<AcharyaLobby lobby="madhva">` fixes one hall without buttons. The words are in `src/components/japam3d/acharyas.ts`. `interactive` lets people look around and tap, but the page then cannot be scrolled by touching the hall.
 
 `tools/statues/` is the code that sculpts the statues and murtis into `assets/models/`. It is needed only to change a statue, so you may delete it.
 
@@ -171,7 +171,7 @@ Tested in headless Chromium:
 - The kids page was played from murti choice to certificate. Presence posts and `cert_download` match your contract.
 - The updated install script was tested on a small mock app, both new and over the first version. With the first version, on a scratch copy of your repository, the script ran, type check and lint passed, the production build passed, and tapping level 1 opened `/game?mode=general&level=0`.
 
-The lobbies were checked at phone and desktop sizes on all three quality levels, with WebGL off, with reduced motion, and by switching halls (0 geometries left each time). The landing component was not type checked or run inside Japam.
+The lobbies were checked at phone and desktop sizes on all three quality levels, with WebGL off, with reduced motion, and by switching halls (0 geometries left each time). On 28 December the React components were type checked, built and run in a small sample app: the three buttons, the backgrounds of nine pages, taps on open, locked and Pro levels, the celebration after coming back from the game, and the ending. They were not run inside Japam itself.
 
 **Not tested: a real phone.** Frame rate, heat and load time on a mid range Android and on iPhone Safari are unknown. The runtime adjusts itself when frames are slow (see Phone speed), and `quality: 'low'` removes shadows. 
 

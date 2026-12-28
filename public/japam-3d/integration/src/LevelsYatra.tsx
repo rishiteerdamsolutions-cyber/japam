@@ -5,8 +5,7 @@ import { BottomNav } from '../nav/BottomNav';
 import { NaturalBackButton } from '../nav/NaturalBackButton';
 import { DEITIES } from '../../data/deities';
 import { LEVELS } from '../../data/levels';
-import { getFirstLockedLevelIndex } from '../../lib/levelGates';
-import { useLevelsConfigStore } from '../../store/levelsConfigStore';
+import { getFirstLockedLevelIndex, LAST_LEVEL_INDEX } from '../../lib/levelGates';
 import { progressKey, useProgressStore } from '../../store/progressStore';
 import { useUnlockStore } from '../../store/unlockStore';
 import type { GameMode } from '../../types';
@@ -35,11 +34,9 @@ export function LevelsYatra({ onSelectLevel }: Props) {
   const [world, setWorld] = useState<Japam3DWorld | null>(null);
   const { levelProgress, getCurrentLevelIndex } = useProgressStore();
   const levelsUnlocked = useUnlockStore((s) => s.levelsUnlocked);
-  const loadLevelsConfig = useLevelsConfigStore((s) => s.load);
-  const revealedMax = useLevelsConfigStore((s) => s.maxRevealedLevelIndex) ?? 49;
+  const revealedMax = LAST_LEVEL_INDEX;
   const current = getCurrentLevelIndex(mode);
   const firstLock = getFirstLockedLevelIndex(mode);
-  useEffect(() => { loadLevelsConfig(); }, [loadLevelsConfig]);
 
   const [lock, setLock] = useState<Lock | null>(null);
   /** What is drawn may wait a moment at the finished level. Playing, locks and the paywall always use `current`. */
@@ -63,7 +60,7 @@ export function LevelsYatra({ onSelectLevel }: Props) {
 
   const [ending, setEnding] = useState(false);
   const latest = useRef(progress);
-  latest.current = progress;
+  useEffect(() => { latest.current = progress; }, [progress]);
   useEffect(() => {
     if (!world) return;
     const off = world.on('ending', (e) => {
@@ -107,7 +104,7 @@ export function LevelsYatra({ onSelectLevel }: Props) {
 
   const [sound, setSound] = useState(() => { try { return localStorage.getItem(SOUND_KEY) !== 'off'; } catch { return true; } });
   const soundNow = useRef(sound);
-  soundNow.current = sound;
+  useEffect(() => { soundNow.current = sound; }, [sound]);
   const toggleSound = () => setSound((on) => { try { localStorage.setItem(SOUND_KEY, on ? 'off' : 'on'); } catch { /* private mode */ } return !on; });
 
   const show = (asList: boolean) => { setList(asList); setWorld(null); try { localStorage.setItem(VIEW_KEY, asList ? 'list' : 'path'); } catch { /* private mode */ } };

@@ -240,13 +240,13 @@ export function Landing({
 
       {JAPAM_3D_ON ? (
         <div className="relative min-h-dvh w-full overflow-y-auto">
-          <AcharyaLobby className="relative h-dvh w-full overflow-hidden">
-            <div className="flex h-dvh flex-col">
+          <AcharyaLobby className="relative min-h-dvh w-full">
+            <div className="flex min-h-dvh flex-col">
               <header className="relative z-10 flex items-center justify-between gap-2 px-3 pt-[max(0.6rem,env(safe-area-inset-top,0px))] sm:px-4">
                 <img src="/images/logo.png" alt="Japam" width={56} height={56} className="h-12 w-12 object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]" draggable={false} />
                 <LanguageDropdown compact />
               </header>
-              <div className="min-h-[34vh] flex-1" aria-hidden />
+              <div className="min-h-[22vh] flex-1" aria-hidden />
               <div data-landing-hit className="relative z-10 px-3 pb-1 pt-2 sm:px-4">
                 <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-1 rounded-2xl bg-black/55 px-3 py-2 text-center">
                   <h1 className="text-[clamp(1.5rem,7vw,2.2rem)] font-bold leading-none tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]" style={{ fontFamily: 'serif' }}>
@@ -261,7 +261,7 @@ export function Landing({
                   <div className="flex w-full flex-col items-center gap-1.5 pt-1">
                     {actions}
                   </div>
-                  <div className="pointer-events-auto mt-1 h-[min(12vh,5.5rem)] w-[min(12vh,5.5rem)] overflow-hidden rounded-2xl border-2 border-amber-400/75 bg-black/20 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.45)]">
+                  <div className="pointer-events-auto mt-2 aspect-square w-[min(100%,20.5rem)] overflow-hidden rounded-2xl border-2 border-amber-400/75 bg-black/20 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.45)]">
                     <MenuMiniGameDemo key={location.key} fillContainer />
                   </div>
                   <AppFooter compact />

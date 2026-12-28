@@ -130,10 +130,13 @@ export function LevelsYatra({ onSelectLevel }: Props) {
         <div className="flex min-h-11 items-center justify-between gap-2">
           <NaturalBackButton fallback="/menu" className="min-h-11 pr-3 text-sm text-amber-200" />
           <div className="flex gap-2">
-            <button type="button" aria-pressed={sound} onClick={toggleSound} className="min-h-11 rounded-full bg-black/50 px-4 text-sm font-semibold text-amber-100">
+            <button type="button" aria-pressed={sound} onClick={toggleSound} className="min-h-11 rounded-full bg-black/50 px-3 text-sm font-semibold text-amber-100 sm:px-4">
               {sound ? t('levels3d.soundOn', { defaultValue: 'Sound on' }) : t('levels3d.soundOff', { defaultValue: 'Sound off' })}
             </button>
-            <button type="button" onClick={() => show(true)} className="min-h-11 rounded-full bg-black/50 px-4 text-sm font-semibold text-amber-100">
+            <button type="button" onClick={() => { setLock(null); void world?.focus('yatra.level.1000'); }} className="min-h-11 rounded-full bg-black/50 px-3 text-sm font-semibold text-amber-100 sm:px-4">
+              {t('levels3d.jump', { defaultValue: 'Jump' })}
+            </button>
+            <button type="button" onClick={() => show(true)} className="min-h-11 rounded-full bg-black/50 px-3 text-sm font-semibold text-amber-100 sm:px-4">
               {t('levels3d.list', { defaultValue: 'List' })}
             </button>
           </div>

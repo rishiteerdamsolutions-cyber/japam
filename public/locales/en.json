@@ -1237,6 +1237,7 @@
     "play": "Play level {{n}}",
     "soundOn": "Sound on",
     "soundOff": "Sound off",
+    "jump": "Jump",
     "tapForSound": "Tap once to hear this place",
     "finishFirst": "Finish level {{n}} first",
     "laterPro": "This level needs Pro. Finish the earlier levels first"
